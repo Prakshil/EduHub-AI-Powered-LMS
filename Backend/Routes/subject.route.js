@@ -9,20 +9,17 @@ import {
 } from '../Controllers/subject.controller.js';
 import { isAuthenticated as verifyJWT } from '../middlewares/auth.middleware.js';
 import { isAdmin } from '../middlewares/admin.middleware.js';
-import { validateObjectIdParam } from '../middlewares/validateObjectId.js';
-import { requireFields } from '../middlewares/validateRequest.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import { idParam, subjectCreateSchema, paginationSchema } from '../validation/resources.schema.js';
 
 const router = express.Router();
 
-// Public routes (authenticated users)
-router.get('/', verifyJWT, getAllSubjects);
+router.get('/', verifyJWT, validate({ query: paginationSchema }), getAllSubjects);
 router.get('/departments', verifyJWT, getDepartments);
-router.get('/:id', verifyJWT, validateObjectIdParam('id'), getSubjectById);
+router.get('/:id', verifyJWT, validate({ params: idParam }), getSubjectById);
 
-// Admin only routes
-router.post('/', verifyJWT, isAdmin, requireFields(['name','code']), createSubject);
-router.put('/:id', verifyJWT, isAdmin, validateObjectIdParam('id'), updateSubject);
-router.delete('/:id', verifyJWT, isAdmin, validateObjectIdParam('id'), deleteSubject);
+router.post('/', verifyJWT, isAdmin, validate({ body: subjectCreateSchema }), createSubject);
+router.put('/:id', verifyJWT, isAdmin, validate({ params: idParam }), updateSubject);
+router.delete('/:id', verifyJWT, isAdmin, validate({ params: idParam }), deleteSubject);
 
 export default router;
-

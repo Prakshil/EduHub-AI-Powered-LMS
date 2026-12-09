@@ -10,20 +10,18 @@ import {
 } from '../Controllers/semester.controller.js';
 import { isAuthenticated as verifyJWT } from '../middlewares/auth.middleware.js';
 import { isAdmin } from '../middlewares/admin.middleware.js';
-import { validateObjectIdParam } from '../middlewares/validateObjectId.js';
-import { requireFields } from '../middlewares/validateRequest.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import { idParam, semesterCreateSchema, paginationSchema } from '../validation/resources.schema.js';
 
 const router = express.Router();
 
-// Read-only semester info (authenticated)
-router.get('/', verifyJWT, getAllSemesters);
+router.get('/', verifyJWT, validate({ query: paginationSchema }), getAllSemesters);
 router.get('/current', verifyJWT, getCurrentSemester);
-router.get('/:id', verifyJWT, validateObjectIdParam('id'), getSemesterById);
+router.get('/:id', verifyJWT, validate({ params: idParam }), getSemesterById);
 
-// Admin only routes
-router.post('/', verifyJWT, isAdmin, requireFields(['name', 'academicYear', 'startDate', 'endDate']), createSemester);
-router.put('/:id', verifyJWT, isAdmin, validateObjectIdParam('id'), updateSemester);
-router.delete('/:id', verifyJWT, isAdmin, validateObjectIdParam('id'), deleteSemester);
-router.patch('/:id/set-current', verifyJWT, isAdmin, validateObjectIdParam('id'), setCurrentSemester);
+router.post('/', verifyJWT, isAdmin, validate({ body: semesterCreateSchema }), createSemester);
+router.put('/:id', verifyJWT, isAdmin, validate({ params: idParam }), updateSemester);
+router.delete('/:id', verifyJWT, isAdmin, validate({ params: idParam }), deleteSemester);
+router.patch('/:id/set-current', verifyJWT, isAdmin, validate({ params: idParam }), setCurrentSemester);
 
 export default router;
