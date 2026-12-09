@@ -9,11 +9,11 @@ import {
     getStudentById,
     deleteStudent
 } from '../Controllers/admin.controller.js';
-import { isAuthenticated } from '../middlewares/auth.middleware.js'; // already correct, no change needed
-import { isAdmin } from '../middlewares/admin.middleware.js';
 import { getAuditLogs } from '../Controllers/auditLog.controller.js';
-import { validateObjectIdParam } from '../middlewares/validateObjectId.js';
-import { requireFields } from '../middlewares/validateRequest.js';
+import { isAuthenticated } from '../middlewares/auth.middleware.js';
+import { isAdmin } from '../middlewares/admin.middleware.js';
+import { validate } from '../middlewares/validate.middleware.js';
+import { adminUsersQuerySchema, adminUserIdParamSchema, updateRoleSchema, auditLogsQuerySchema } from '../validation/admin.schema.js';
 
 const router = express.Router();
 
@@ -21,17 +21,17 @@ const router = express.Router();
 router.use(isAuthenticated, isAdmin);
 
 router.get('/stats', getDashboardStats);
+router.get('/audit-logs', validate({ query: auditLogsQuerySchema }), getAuditLogs);
 
 // User management routes
-router.get('/users', getAllUsers);
-router.get('/users/:id', validateObjectIdParam('id'), getUserById);
-router.delete('/users/:id', validateObjectIdParam('id'), deleteUser);
-router.patch('/users/:id/role', validateObjectIdParam('id'), requireFields(['role']), updateUserRole);
-router.get('/audit-logs', getAuditLogs);
+router.get('/users', validate({ query: adminUsersQuerySchema }), getAllUsers);
+router.get('/users/:id', validate({ params: adminUserIdParamSchema }), getUserById);
+router.delete('/users/:id', validate({ params: adminUserIdParamSchema }), deleteUser);
+router.patch('/users/:id/role', validate({ params: adminUserIdParamSchema, body: updateRoleSchema }), updateUserRole);
 
 // Student management routes
-router.get('/students', getAllStudents);
-router.get('/students/:id', validateObjectIdParam('id'), getStudentById);
-router.delete('/students/:id', validateObjectIdParam('id'), deleteStudent);
+router.get('/students', validate({ query: adminUsersQuerySchema }), getAllStudents);
+router.get('/students/:id', validate({ params: adminUserIdParamSchema }), getStudentById);
+router.delete('/students/:id', validate({ params: adminUserIdParamSchema }), deleteStudent);
 
 export default router;

@@ -707,3 +707,12 @@ EduHub is an LMS with 3 roles:
 - [x] Shared Clerk->Mongo user sync service added; auth middleware now uses it and ignores soft-deleted users.
 - [ ] Manual/external: configure production Clerk instance, allowed origins/redirects, webhook endpoint + CLERK_WEBHOOK_SIGNING_SECRET, and secret manager/rotation.
 - [ ] Remaining Phase 1 follow-up: apply centralized RBAC/validation/audit coverage across all remaining routes/controllers (publish/unpublish, enrollments, grades, exams, assignments, announcements, uploads).
+
+## Phase 2 - Backend architecture & reliability (foundation)
+- [x] Added Zod-based validation middleware (ackend/middlewares/validate.middleware.js) and common schemas.
+- [x] Applied schema validation to admin and enrollment routes (params/query/body).
+- [x] Standardized API response support for optional meta in ApiResponse.
+- [x] Added structured request logging (equestId, method, path, status, duration, user/role) and error logging.
+- [x] Added basic logger utility with env-controlled log level.
+- [x] Confirmed enrollment/course indexes exist for key lookups/uniqueness (further index audit pending).
+- [ ] Remaining Phase 2: apply validation schemas across all remaining routes/controllers; unify all response/error contracts; add Sentry/OpenTelemetry; migration scripts; transactions for multi-document flows; queues/workers; object storage.

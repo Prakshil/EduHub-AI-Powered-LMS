@@ -1,4 +1,5 @@
 import ApiError from "../utils/ApiError.js";
+import { logger } from "../utils/logger.js";
 
 // Centralized Express error handler
 export default function errorHandler(err, req, res, next) {
@@ -16,9 +17,9 @@ export default function errorHandler(err, req, res, next) {
     errors = Array.isArray(err.errors) ? err.errors : [];
   }
   // CORS errors
-  else if (typeof err?.message === 'string' && err.message.startsWith('CORS blocked for origin:')) {
+  else if (typeof err?.message === "string" && err.message.startsWith("CORS blocked for origin:")) {
     status = 403;
-    message = 'Origin not allowed by CORS policy';
+    message = "Origin not allowed by CORS policy";
     errors = [err.message];
   }
   // Mongoose validation error
@@ -47,8 +48,7 @@ export default function errorHandler(err, req, res, next) {
   } else if (err?.name === "TokenExpiredError") {
     status = 401;
     message = "Unauthorized: Token expired";
-  }
-  else {
+  } else {
     message = err?.message || message;
     if (process.env.NODE_ENV === "development") {
       errors = [err?.stack || err?.message || "Unknown error"];
@@ -64,17 +64,9 @@ export default function errorHandler(err, req, res, next) {
     requestId: req.requestId || null,
   };
 
-  if (process.env.NODE_ENV === "development" || status >= 500) {
-    console.error("Error Handler:", {
-      requestId: req.requestId,
-      status,
-      message,
-      errors,
-      stack: err?.stack,
-      path: req.originalUrl,
-      method: req.method,
-    });
-  }
+  const logMeta = { requestId: req.requestId, status, message, path: req.originalUrl, method: req.method };
+  if (status >= 500) logger.error("request.error", { ...logMeta, errors, stack: err?.stack });
+  else logger.warn("request.error", { ...logMeta, errors });
 
   return res.status(status).json(errorResponse);
 }
