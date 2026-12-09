@@ -22,6 +22,7 @@ import Grade from '../Models/Grade.model.js';
 import User from '../Models/user.model.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
+import { recordAudit } from '../utils/audit.js';
 
 // Create a new course (Admin only)
 export const createCourse = async (req, res, next) => {
@@ -299,7 +300,9 @@ export const deleteCourse = async (req, res, next) => {
             throw new ApiError(400, `Cannot delete course with ${enrollmentCount} enrolled students. Deactivate instead.`);
         }
         
+        const before = { id: course._id, name: course.name, code: course.code, teacher: course.teacher, isPublished: course.isPublished };
         await Course.findByIdAndDelete(req.params.id);
+        await recordAudit(req, { action: 'course.delete', resourceType: 'Course', resourceId: course._id, before, after: null });
         
         res.status(200).json(new ApiResponse(200, null, 'Course deleted successfully'));
     } catch (error) {
@@ -489,7 +492,9 @@ export const assignTeacherToCourse = async (req, res, next) => {
             throw new ApiError(400, 'Selected user is not a teacher');
         }
 
+        const before = { id: course._id, teacher: course.teacher, isAssigned: course.isAssigned };
         course.teacher = teacherId;
+        course.isAssigned = true;
         await course.save();
 
         await course.populate([
@@ -497,6 +502,14 @@ export const assignTeacherToCourse = async (req, res, next) => {
             { path: 'semester', select: 'name year term' },
             { path: 'teacher', select: 'username email teacherProfile profileimage' },
         ]);
+
+        await recordAudit(req, {
+            action: 'course.assign_teacher',
+            resourceType: 'Course',
+            resourceId: course._id,
+            before,
+            after: { teacher: course.teacher, isAssigned: course.isAssigned },
+        });
 
         res.status(200).json(new ApiResponse(200, course, 'Teacher assigned to course'));
     } catch (error) {
@@ -521,7 +534,9 @@ export const removeTeacherFromCourse = async (req, res, next) => {
             return res.status(200).json(new ApiResponse(200, course, 'Course already has no teacher assigned'));
         }
 
+        const before = { id: course._id, teacher: course.teacher, isAssigned: course.isAssigned };
         course.teacher = null;
+        course.isAssigned = false;
         await course.save();
 
         await course.populate([
@@ -529,6 +544,14 @@ export const removeTeacherFromCourse = async (req, res, next) => {
             { path: 'semester', select: 'name year term' },
             { path: 'teacher', select: 'username email teacherProfile profileimage' },
         ]);
+
+        await recordAudit(req, {
+            action: 'course.remove_teacher',
+            resourceType: 'Course',
+            resourceId: course._id,
+            before,
+            after: { teacher: null, isAssigned: false },
+        });
 
         res.status(200).json(new ApiResponse(200, course, 'Teacher removed from course'));
     } catch (error) {

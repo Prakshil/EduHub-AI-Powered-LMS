@@ -694,3 +694,16 @@ EduHub is an LMS with 3 roles:
 - Use the relevant `skillss/` playbook before each major phase (see Section 9).
 - Do not store secrets in docs, commits, or screenshots. 
 
+
+## Phase 1 - Security & Auth Hardening (code foundation)
+- [x] Request ID middleware + requestId in error responses/health response.
+- [x] Env validation expanded (prod requires CORS allowlist; warns when webhook signing secret missing).
+- [x] CORS tightened to configured allowlist (localhost wildcard only in non-prod).
+- [x] Per-route rate limiting added for global/auth/admin/webhook endpoints.
+- [x] Central authorization middleware added (equireRoles, equireSelfOrRoles).
+- [x] AuditLog model + audit service + admin audit-log listing endpoint (GET /api/v1/admin/audit-logs).
+- [x] Admin sensitive actions audited (role change, user soft-delete, student soft-delete, course delete/assign/remove teacher).
+- [x] Clerk webhook endpoint added (POST /api/v1/webhooks/clerk) with Svix signature verification + idempotent event storage.
+- [x] Shared Clerk->Mongo user sync service added; auth middleware now uses it and ignores soft-deleted users.
+- [ ] Manual/external: configure production Clerk instance, allowed origins/redirects, webhook endpoint + CLERK_WEBHOOK_SIGNING_SECRET, and secret manager/rotation.
+- [ ] Remaining Phase 1 follow-up: apply centralized RBAC/validation/audit coverage across all remaining routes/controllers (publish/unpublish, enrollments, grades, exams, assignments, announcements, uploads).

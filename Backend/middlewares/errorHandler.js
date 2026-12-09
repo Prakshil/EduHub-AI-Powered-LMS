@@ -15,21 +15,24 @@ export default function errorHandler(err, req, res, next) {
     message = err.message || message;
     errors = Array.isArray(err.errors) ? err.errors : [];
   }
-
+  // CORS errors
+  else if (typeof err?.message === 'string' && err.message.startsWith('CORS blocked for origin:')) {
+    status = 403;
+    message = 'Origin not allowed by CORS policy';
+    errors = [err.message];
+  }
   // Mongoose validation error
   else if (err?.name === "ValidationError") {
     status = 400;
     message = "Validation failed";
     errors = Object.values(err.errors || {}).map((e) => e.message);
   }
-
   // Mongoose bad ObjectId / cast error
   else if (err?.name === "CastError") {
     status = 400;
     message = `Invalid ${err.path || "id"}`;
     errors = [message];
   }
-
   // Duplicate key error
   else if (err?.code === 11000) {
     status = 409;
@@ -37,7 +40,6 @@ export default function errorHandler(err, req, res, next) {
     message = `Duplicate value for field(s): ${fields.join(", ")}`;
     errors = [message];
   }
-
   // JWT errors
   else if (err?.name === "JsonWebTokenError") {
     status = 401;
@@ -46,33 +48,31 @@ export default function errorHandler(err, req, res, next) {
     status = 401;
     message = "Unauthorized: Token expired";
   }
-  
-  // Generic error - log it for debugging
   else {
-    console.error('Unhandled error:', err);
     message = err?.message || message;
-    if (process.env.NODE_ENV === 'development') {
-      errors = [err?.stack || err?.message || 'Unknown error'];
+    if (process.env.NODE_ENV === "development") {
+      errors = [err?.stack || err?.message || "Unknown error"];
     }
   }
 
-  // Format error response similar to ApiResponse
   const errorResponse = {
     success: false,
     statusCode: status,
-    message: message,
+    message,
     data: null,
-    errors: errors,
+    errors,
+    requestId: req.requestId || null,
   };
 
-  // Log error in development
-  if (process.env.NODE_ENV === 'development' || status >= 500) {
-    console.error('Error Handler:', {
+  if (process.env.NODE_ENV === "development" || status >= 500) {
+    console.error("Error Handler:", {
+      requestId: req.requestId,
       status,
       message,
       errors,
       stack: err?.stack,
-      originalError: err,
+      path: req.originalUrl,
+      method: req.method,
     });
   }
 

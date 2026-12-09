@@ -11,7 +11,9 @@ import {
 } from '../Controllers/admin.controller.js';
 import { isAuthenticated } from '../middlewares/auth.middleware.js'; // already correct, no change needed
 import { isAdmin } from '../middlewares/admin.middleware.js';
+import { getAuditLogs } from '../Controllers/auditLog.controller.js';
 import { validateObjectIdParam } from '../middlewares/validateObjectId.js';
+import { requireFields } from '../middlewares/validateRequest.js';
 
 const router = express.Router();
 
@@ -24,7 +26,8 @@ router.get('/stats', getDashboardStats);
 router.get('/users', getAllUsers);
 router.get('/users/:id', validateObjectIdParam('id'), getUserById);
 router.delete('/users/:id', validateObjectIdParam('id'), deleteUser);
-router.patch('/users/:id/role', validateObjectIdParam('id'), updateUserRole);
+router.patch('/users/:id/role', validateObjectIdParam('id'), requireFields(['role']), updateUserRole);
+router.get('/audit-logs', getAuditLogs);
 
 // Student management routes
 router.get('/students', getAllStudents);

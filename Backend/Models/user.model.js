@@ -149,6 +149,21 @@ const userSchema = new mongoose.Schema({
         admissionDate: {
             type: Date,
         },
+    },
+    isDeleted: {
+        type: Boolean,
+        default: false,
+        index: true,
+    },
+    deletedAt: {
+        type: Date,
+    },
+    lastSyncedAt: {
+        type: Date,
+    },
+    syncSource: {
+        type: String,
+        trim: true,
     }
 }, {
     timestamps: true
