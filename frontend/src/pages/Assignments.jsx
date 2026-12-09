@@ -314,7 +314,7 @@ const Assignments = () => {
                   });
                   setShowExamGenerator(true);
                 }}
-                className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white"
+                className="bg-slate-900 hover:bg-slate-800 text-white"
               >
                 <FileText className="h-4 w-4 mr-2" />
                 Generate AI Exam
@@ -525,7 +525,7 @@ const Assignments = () => {
 
         {/* AI Exam Generator */}
         {showExamGenerator && (user?.role === 'teacher' || user?.role === 'admin') && (
-          <Card className="bg-gradient-to-br from-purple-50 to-indigo-50 border-2 border-purple-200 p-6 mb-6">
+          <Card className="bg-slate-50 border border-slate-200 p-6 mb-6">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
@@ -685,7 +685,7 @@ const Assignments = () => {
                 <Button
                   type="submit"
                   disabled={generatingExam}
-                  className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white"
+                  className="bg-slate-900 hover:bg-slate-800 text-white"
                 >
                   {generatingExam ? (
                     <>

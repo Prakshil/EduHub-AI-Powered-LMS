@@ -122,7 +122,7 @@ export default function ExamGenerator() {
   const selectedCourse = courses.find(c => c._id === formData.courseId);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 py-8 px-4">
+    <div className="min-h-screen bg-slate-50 py-8 px-4">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="text-center mb-8">
@@ -302,7 +302,7 @@ export default function ExamGenerator() {
             <Button
               type="submit"
               disabled={loading || loadingCourses}
-              className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white py-6 text-lg font-semibold"
+              className="w-full bg-slate-900 hover:bg-slate-800 text-white py-6 text-lg font-semibold"
             >
               {loading ? (
                 <>

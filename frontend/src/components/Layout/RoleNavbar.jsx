@@ -166,16 +166,7 @@ const RoleNavbar = () => {
   };
 
   const getRoleBadgeColor = () => {
-    switch (user?.role) {
-      case 'admin':
-        return 'bg-purple-100 text-purple-700 border-purple-300';
-      case 'teacher':
-        return 'bg-blue-100 text-blue-700 border-blue-300';
-      case 'user':
-      case 'student':
-      default:
-        return 'bg-green-100 text-green-700 border-green-300';
-    }
+    return 'bg-slate-100 text-slate-700 border-slate-200';
   };
 
   const isActive = (path) => {
@@ -193,8 +184,8 @@ const RoleNavbar = () => {
         animate={{ y: 0 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
-          ? "bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-200"
-          : "bg-white/80 backdrop-blur-sm"
+          ? "bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-200"
+          : "bg-white/90 backdrop-blur-sm border-b border-slate-100"
           }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -205,12 +196,12 @@ const RoleNavbar = () => {
                 whileHover={{ scale: 1.02 }}
                 className="flex items-center space-x-2 cursor-pointer"
               >
-                <div className="w-9 h-9 bg-black rounded-lg flex items-center justify-center shadow-lg">
+                <div className="w-9 h-9 bg-slate-900 rounded-lg flex items-center justify-center">
                   <span className="text-white font-bold text-lg">E</span>
                 </div>
                 <div className="flex flex-col leading-tight">
-                  <span className="font-bold text-lg text-gray-800">EduHub</span>
-                  <span className="text-xs text-gray-600">AI-Powered LMS</span>
+                  <span className="font-bold text-lg text-slate-900">EduHub</span>
+                  <span className="text-xs text-slate-500">Learning Management</span>
                 </div>
               </motion.div>
             </Link>
@@ -222,7 +213,7 @@ const RoleNavbar = () => {
                   <button
                     key={item.name}
                     onClick={item.action}
-                    className="relative flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-gray-600 hover:text-gray-900 hover:bg-gray-100 cursor-pointer"
+                    className="relative flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
                   >
                     <item.icon className="h-4 w-4" />
                     {item.name}
@@ -232,8 +223,8 @@ const RoleNavbar = () => {
                     key={item.name}
                     to={item.to}
                     className={`relative flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${isActive(item.to)
-                      ? "text-indigo-600 bg-indigo-50"
-                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                      ? "text-slate-900 bg-slate-100"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                       }`}
                   >
                     <item.icon className="h-4 w-4" />
@@ -253,11 +244,11 @@ const RoleNavbar = () => {
               {/* Search Button */}
               <button
                 onClick={() => setSearchOpen(true)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors text-sm"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-colors text-sm"
               >
                 <Search className="h-4 w-4" />
                 <span className="hidden lg:inline">Search...</span>
-                <kbd className="hidden lg:inline-flex items-center gap-0.5 rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-xs text-gray-400">
+                <kbd className="hidden lg:inline-flex items-center gap-0.5 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs text-slate-400">
                   ⌘K
                 </kbd>
               </button>
@@ -265,7 +256,7 @@ const RoleNavbar = () => {
                 <Button
                   variant="outline"
                   onClick={() => navigate(profileRoute)}
-                  className="border-indigo-200 text-indigo-600 hover:bg-indigo-50"
+                  className="border-slate-200 text-indigo-600 hover:bg-indigo-50"
                 >
                   View Profile
                 </Button>
@@ -277,21 +268,21 @@ const RoleNavbar = () => {
                       e.stopPropagation();
                       setProfileDropdownOpen(!profileDropdownOpen);
                     }}
-                    className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors"
+                    className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-100 transition-colors"
                   >
-                    <Avatar className="h-8 w-8 border-2 border-indigo-200">
+                    <Avatar className="h-8 w-8 border-2 border-slate-200">
                       <AvatarImage src={user?.profileimage} alt={user?.username} />
-                      <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-500 text-white text-sm">
+                      <AvatarFallback className="bg-slate-800 text-white text-sm">
                         {getInitials(user?.username)}
                       </AvatarFallback>
                     </Avatar>
                     <div className="text-left">
-                      <p className="text-sm font-medium text-gray-800">{user?.username}</p>
+                      <p className="text-sm font-medium text-slate-900">{user?.username}</p>
                       <Badge className={`text-xs py-0 px-2 ${getRoleBadgeColor()}`}>
                         {getRoleDisplayName(user?.role)}
                       </Badge>
                     </div>
-                    <ChevronDown className={`h-4 w-4 text-gray-400 transition-transform ${profileDropdownOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${profileDropdownOpen ? 'rotate-180' : ''}`} />
                   </button>
 
                   <AnimatePresence>
@@ -301,23 +292,23 @@ const RoleNavbar = () => {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden"
+                        className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden"
                       >
-                        <div className="p-4 border-b border-gray-100 bg-gray-50">
-                          <p className="text-sm font-semibold text-gray-800">{user?.username}</p>
-                          <p className="text-xs text-gray-500 truncate">{user?.email}</p>
+                        <div className="p-4 border-b border-slate-100 bg-slate-50">
+                          <p className="text-sm font-semibold text-slate-900">{user?.username}</p>
+                          <p className="text-xs text-slate-500 truncate">{user?.email}</p>
                         </div>
                         <div className="p-2">
                           <Link
                             to="/profile/edit"
                             onClick={() => setProfileDropdownOpen(false)}
-                            className="flex items-center gap-3 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                            className="flex items-center gap-3 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
                           >
                             <Settings className="h-4 w-4" />
                             Edit Profile
                           </Link>
                         </div>
-                        <div className="p-2 border-t border-gray-100">
+                        <div className="p-2 border-t border-slate-100">
                           <button
                             onClick={handleLogout}
                             className="w-full flex items-center gap-3 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors"
@@ -335,13 +326,13 @@ const RoleNavbar = () => {
                   <Button
                     onClick={() => openSignIn({ fallbackRedirectUrl: '/dashboard' })}
                     variant="ghost"
-                    className="text-gray-600 hover:text-gray-900"
+                    className="text-slate-600 hover:text-slate-900"
                   >
                     Sign In
                   </Button>
                   <Button
                     onClick={() => openSignUp({ fallbackRedirectUrl: '/dashboard' })}
-                    className="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:opacity-90 text-white shadow-md"
+                    className="bg-slate-900 hover:bg-slate-800 text-white"
                   >
                     Get Started
                   </Button>
@@ -353,12 +344,12 @@ const RoleNavbar = () => {
             <motion.button
               whileTap={{ scale: 0.95 }}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+              className="md:hidden p-2 rounded-lg hover:bg-slate-100 transition-colors"
             >
               {mobileMenuOpen ? (
-                <X className="h-6 w-6 text-gray-600" />
+                <X className="h-6 w-6 text-slate-600" />
               ) : (
-                <Menu className="h-6 w-6 text-gray-600" />
+                <Menu className="h-6 w-6 text-slate-600" />
               )}
             </motion.button>
           </div>
@@ -372,19 +363,19 @@ const RoleNavbar = () => {
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.2 }}
-              className="md:hidden overflow-hidden bg-white border-t border-gray-200"
+              className="md:hidden overflow-hidden bg-white border-t border-slate-200"
             >
               <div className="px-4 py-4 space-y-2">
                 {user && (
-                  <div className="flex items-center gap-3 p-3 mb-4 bg-gray-50 rounded-xl">
-                    <Avatar className="h-10 w-10 border-2 border-indigo-200">
+                  <div className="flex items-center gap-3 p-3 mb-4 bg-slate-50 rounded-xl">
+                    <Avatar className="h-10 w-10 border-2 border-slate-200">
                       <AvatarImage src={user?.profileimage} alt={user?.username} />
-                      <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-500 text-white">
+                      <AvatarFallback className="bg-slate-800 text-white">
                         {getInitials(user?.username)}
                       </AvatarFallback>
                     </Avatar>
                     <div>
-                      <p className="font-medium text-gray-800">{user?.username}</p>
+                      <p className="font-medium text-slate-900">{user?.username}</p>
                       <Badge className={`text-xs ${getRoleBadgeColor()}`}>
                         {getRoleDisplayName(user?.role)}
                       </Badge>
@@ -400,7 +391,7 @@ const RoleNavbar = () => {
                         item.action();
                         setMobileMenuOpen(false);
                       }}
-                      className="flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-gray-600 hover:bg-gray-100 w-full"
+                      className="flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-slate-600 hover:bg-slate-100 w-full"
                     >
                       <item.icon className="h-5 w-5" />
                       {item.name}
@@ -412,7 +403,7 @@ const RoleNavbar = () => {
                       onClick={() => setMobileMenuOpen(false)}
                       className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${isActive(item.to)
                         ? "bg-indigo-50 text-indigo-600"
-                        : "text-gray-600 hover:bg-gray-100"
+                        : "text-slate-600 hover:bg-slate-100"
                         }`}
                     >
                       <item.icon className="h-5 w-5" />
@@ -426,13 +417,13 @@ const RoleNavbar = () => {
                   )
                 ))}
 
-                <div className="pt-4 border-t border-gray-200 space-y-2">
+                <div className="pt-4 border-t border-slate-200 space-y-2">
                   {user ? (
                     <>
                       <Link
                         to={profileRoute}
                         onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-xl transition-all"
+                        className="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-100 rounded-xl transition-all"
                       >
                         <User className="h-5 w-5" />
                         View Profile
@@ -440,7 +431,7 @@ const RoleNavbar = () => {
                       <Link
                         to="/profile/edit"
                         onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-xl transition-all"
+                        className="flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-100 rounded-xl transition-all"
                       >
                         <Settings className="h-5 w-5" />
                         Edit Profile
@@ -463,7 +454,7 @@ const RoleNavbar = () => {
                           setMobileMenuOpen(false);
                           openSignIn({ fallbackRedirectUrl: '/dashboard' });
                         }}
-                        className="w-full px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-xl transition-all text-left"
+                        className="w-full px-4 py-3 text-slate-600 hover:bg-slate-100 rounded-xl transition-all text-left"
                       >
                         Sign In
                       </button>
@@ -472,7 +463,7 @@ const RoleNavbar = () => {
                           setMobileMenuOpen(false);
                           openSignUp({ fallbackRedirectUrl: '/dashboard' });
                         }}
-                        className="w-full px-4 py-3 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white rounded-xl font-medium"
+                        className="w-full px-4 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-medium"
                       >
                         Get Started
                       </button>

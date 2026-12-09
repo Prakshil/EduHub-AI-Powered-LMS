@@ -139,7 +139,7 @@ const UserProfile = () => {
           <div className="flex flex-col md:flex-row gap-6 items-start md:items-center">
             <Avatar className="h-24 w-24 border-2 border-indigo-200">
               <AvatarImage src={profile.profileimage || profile.profileImage} />
-              <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-500 text-white text-2xl">
+              <AvatarFallback className="bg-slate-800 text-white text-2xl">
                 {getInitials(profile.username)}
               </AvatarFallback>
             </Avatar>

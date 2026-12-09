@@ -1,100 +1,79 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { InfiniteMovingCards } from "@/components/ui/infinite-moving-cards";
+
+const testimonials = [
+  {
+    quote:
+      "EduHub made it much easier for our team to manage courses and keep students informed. The interface is clear and the workflow is straightforward.",
+    name: "Sarah Johnson",
+    title: "Program Coordinator",
+  },
+  {
+    quote:
+      "The dashboards give teachers and admins the information they need without extra noise. It has helped us stay organized.",
+    name: "Michael Chen",
+    title: "Faculty Lead",
+  },
+  {
+    quote:
+      "Assignments, announcements, and enrollments are finally in one place. Our staff adopted it quickly.",
+    name: "Emily Rodriguez",
+    title: "Operations Manager",
+  },
+];
 
 const Testimonials = () => {
-  const testimonials = [
-    {
-      quote:
-        "EduHub has transformed how we manage our institution. The analytics dashboard gives us insights we never had before, and our staff efficiency has increased by 40%.",
-      name: "Dr. Sarah Johnson",
-      title: "Principal, Greenwood High School",
-    },
-    {
-      quote:
-        "As a teacher, I love how easy it is to track student progress and communicate with parents. The assignment portal has made my job so much easier.",
-      name: "Michael Chen",
-      title: "Math Teacher, Lincoln Academy",
-    },
-    {
-      quote:
-        "The attendance tracking system is incredibly accurate and saves us hours every week. Parents appreciate the real-time notifications too!",
-      name: "Emily Rodriguez",
-      title: "Administrator, Riverside School",
-    },
-    {
-      quote:
-        "We've seen a significant improvement in parent engagement since implementing EduHub. The communication features are top-notch.",
-      name: "James Williams",
-      title: "Dean, Oakwood Institute",
-    },
-    {
-      quote:
-        "The grade management system is intuitive and powerful. Report card generation that used to take days now takes minutes.",
-      name: "Dr. Priya Patel",
-      title: "Academic Director, Summit School",
-    },
-    {
-      quote:
-        "EduHub has been a game-changer for our remote learning programs. The platform is reliable, secure, and easy to use.",
-      name: "Robert Thompson",
-      title: "IT Director, Valley High School",
-    },
-  ];
-
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8" id="testimonials">
+    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-white border-b border-slate-200" id="testimonials">
       <div className="max-w-7xl mx-auto">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.4 }}
           viewport={{ once: true }}
-          className="text-center mb-16"
+          className="max-w-2xl mb-12"
         >
-          <h2 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 bg-clip-text text-transparent mb-4">
-            Loved by Educators Worldwide
+          <p className="text-sm font-semibold tracking-wide text-slate-500 uppercase">Testimonials</p>
+          <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight text-slate-900">
+            Trusted by education teams.
           </h2>
-          <p className="text-neutral-500 text-lg max-w-2xl mx-auto">
-            See what educational institutions are saying about EduHub
+          <p className="mt-4 text-lg text-slate-600">
+            A simple platform that supports real academic workflows.
           </p>
         </motion.div>
 
-        <div className="relative">
-          <InfiniteMovingCards
-            items={testimonials}
-            direction="right"
-            speed="slow"
-          />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {testimonials.map((item, index) => (
+            <motion.div
+              key={item.name}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: index * 0.05 }}
+              viewport={{ once: true }}
+              className="bg-slate-50 border border-slate-200 rounded-xl p-6"
+            >
+              <p className="text-slate-700 leading-relaxed">"{item.quote}"</p>
+              <div className="mt-6 pt-4 border-t border-slate-200">
+                <p className="font-semibold text-slate-900">{item.name}</p>
+                <p className="text-sm text-slate-500 mt-1">{item.title}</p>
+              </div>
+            </motion.div>
+          ))}
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          viewport={{ once: true }}
-          className="grid grid-cols-2 md:grid-cols-4 gap-8 mt-20"
-        >
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-12">
           {[
-            { number: "10K+", label: "Active Schools" },
-            { number: "500K+", label: "Students Managed" },
-            { number: "98%", label: "Satisfaction Rate" },
-            { number: "24/7", label: "Support Available" },
-          ].map((stat, index) => (
-            <div key={index} className="text-center">
-              <motion.div
-                initial={{ scale: 0 }}
-                whileInView={{ scale: 1 }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                viewport={{ once: true }}
-                className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 bg-clip-text text-transparent mb-2"
-              >
-                {stat.number}
-              </motion.div>
-              <div className="text-neutral-400">{stat.label}</div>
+            { number: "10k+", label: "Learners supported" },
+            { number: "500+", label: "Courses managed" },
+            { number: "3", label: "Role-based dashboards" },
+            { number: "24/7", label: "Platform access" },
+          ].map((stat) => (
+            <div key={stat.label} className="border border-slate-200 rounded-xl p-5 bg-white">
+              <p className="text-2xl font-bold text-slate-900">{stat.number}</p>
+              <p className="text-sm text-slate-500 mt-1">{stat.label}</p>
             </div>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );

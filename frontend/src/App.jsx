@@ -5,7 +5,41 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import { SignIn, SignUp, Show } from '@clerk/react'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
-import { LoaderTwo } from '@/components/ui/loader'
+
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  componentDidCatch(error) {
+    console.error('App render error:', error);
+  }
+  render() {
+    if (this.state.hasError) {
+      const message = this.state.error?.message || 'Unknown render error';
+      const stack = this.state.error?.stack || '';
+      return (
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+          <div className="max-w-2xl w-full bg-white border border-slate-200 rounded-xl p-6">
+            <h1 className="text-lg font-semibold text-slate-900">Something went wrong</h1>
+            <p className="text-sm text-slate-600 mt-2">The page failed to load. Refresh, or share the error below.</p>
+            <pre className="mt-4 text-xs text-red-700 bg-red-50 border border-red-100 rounded-md p-3 overflow-auto whitespace-pre-wrap">{message}{stack ? `\n\n${stack}` : ''}</pre>
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-4 inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              Refresh page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // Lazy-loaded pages
 const LandingPage = lazy(() => import('./pages/LandingPage'))
@@ -32,10 +66,10 @@ function ScrollToTop() {
 
 function PageLoader() {
   return (
-    <div className="min-h-screen w-full bg-white flex items-center justify-center">
-      <div className="text-center">
-        <div className="scale-150"><LoaderTwo /></div>
-        <p className="text-gray-400 mt-4">Loading...</p>
+    <div className="min-h-screen w-full bg-slate-50 flex items-center justify-center">
+      <div className="flex flex-col items-center gap-4">
+        <div className="h-10 w-10 rounded-full border-2 border-slate-200 border-t-slate-800 animate-spin" />
+        <p className="text-sm font-medium text-slate-500">Loading...</p>
       </div>
     </div>
   )
@@ -85,12 +119,13 @@ function ClerkAuthPage({ mode }) {
 
 function App() {
   return (
-    <Router>
-      <AuthProvider>
-        <ScrollToTop />
-        <Toaster position="top-right" richColors />
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
+    <AppErrorBoundary>
+      <Router>
+        <AuthProvider>
+          <ScrollToTop />
+          <Toaster position="top-right" richColors />
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
             {/* Public */}
             <Route path="/" element={<LandingPage />} />
             <Route path="/sign-in/*" element={<ClerkAuthPage mode="sign-in" />} />
@@ -136,9 +171,10 @@ function App() {
 
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
-        </Suspense>
-      </AuthProvider>
-    </Router>
+          </Suspense>
+        </AuthProvider>
+      </Router>
+    </AppErrorBoundary>
   )
 }
 

@@ -100,6 +100,7 @@ const AdminDashboard = () => {
   const [editingTeacher, setEditingTeacher] = useState(null);
   const [editDept, setEditDept] = useState('');
   const [selectedCourseSemester, setSelectedCourseSemester] = useState('all');
+  const totalPages = pagination.totalPages || pagination.pages || 1;
 
   useEffect(() => {
     if (user && user.role !== 'admin') {

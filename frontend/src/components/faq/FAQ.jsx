@@ -1,140 +1,111 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { ChevronDown } from "lucide-react";
+
+const faqs = [
+  {
+    question: "How is EduHub secured?",
+    answer:
+      "EduHub uses Clerk for authentication and role-based access control. Application data is protected through backend authorization checks and standard secure deployment practices.",
+  },
+  {
+    question: "Who can use EduHub?",
+    answer:
+      "EduHub supports three roles: students, teachers, and administrators. Each role gets a dashboard and permissions appropriate to their responsibilities.",
+  },
+  {
+    question: "What can teachers and admins manage?",
+    answer:
+      "Teachers can manage courses, assignments, and course-related workflows. Admins can manage users, courses, announcements, and overall platform operations.",
+  },
+  {
+    question: "Does EduHub support course enrollment and assignments?",
+    answer:
+      "Yes. Students can browse and enroll in courses, view assignments, and track their learning activity from their dashboard.",
+  },
+  {
+    question: "Can EduHub be customized for an institution?",
+    answer:
+      "Yes. The platform can be extended with additional workflows, integrations, and branding based on institutional requirements.",
+  },
+];
 
 const FAQ = () => {
-  const [activeIndex, setActiveIndex] = useState(null);
-
-  const faqs = [
-    {
-      question: "How secure is student data on EduHub?",
-      answer:
-        "We use bank-level 256-bit AES encryption for all data at rest and in transit. Our platform is GDPR and FERPA compliant, with regular security audits and penetration testing. All data is backed up daily with 99.9% uptime guarantee.",
-    },
-    {
-      question: "Can EduHub integrate with our existing systems?",
-      answer:
-        "Yes! EduHub offers seamless integration with popular educational platforms including Google Classroom, Microsoft Teams, Canvas, and Moodle. We also provide REST APIs and webhooks for custom integrations.",
-    },
-    {
-      question: "What kind of support do you offer?",
-      answer:
-        "We provide 24/7 customer support via chat, email, and phone. Enterprise customers get a dedicated account manager, priority support, and on-site training. Our comprehensive documentation and video tutorials are available to all users.",
-    },
-    {
-      question: "Is there a mobile app available?",
-      answer:
-        "Yes! EduHub has native mobile apps for both iOS and Android. Students, teachers, and parents can access all features on-the-go with offline mode support for critical functions.",
-    },
-    {
-      question: "How long does implementation take?",
-      answer:
-        "Most schools are up and running within 2-4 weeks. This includes data migration, staff training, and customization. Our dedicated onboarding team works closely with you to ensure a smooth transition.",
-    },
-    {
-      question: "What's included in the pricing?",
-      answer:
-        "All plans include unlimited students, storage, core features, mobile apps, regular updates, and standard support. Premium plans add advanced analytics, custom branding, API access, and priority support.",
-    },
-  ];
+  const [activeIndex, setActiveIndex] = useState(0);
 
   return (
-    <section className="py-20 px-4 sm:px-6 lg:px-8" id="faq">
+    <section className="py-20 px-4 sm:px-6 lg:px-8 bg-white" id="faq">
       <div className="max-w-4xl mx-auto">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.4 }}
           viewport={{ once: true }}
-          className="text-center mb-16"
+          className="max-w-2xl mb-12"
         >
-          <h2 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 bg-clip-text text-transparent mb-4">
-            Frequently Asked Questions
+          <p className="text-sm font-semibold tracking-wide text-slate-500 uppercase">FAQ</p>
+          <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight text-slate-900">
+            Common questions.
           </h2>
-          <p className="text-neutral-400 text-lg">
-            Everything you need to know about EduHub
+          <p className="mt-4 text-lg text-slate-600">
+            Clear answers about how EduHub works.
           </p>
         </motion.div>
 
-        <div className="space-y-4">
-          {faqs.map((faq, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              viewport={{ once: true }}
-              className="border border-white/10 rounded-2xl overflow-hidden bg-gradient-to-br from-neutral-900/50 to-neutral-950/50 backdrop-blur-sm"
-            >
-              <button
-                onClick={() => setActiveIndex(activeIndex === index ? null : index)}
-                className="w-full px-6 py-5 flex items-center justify-between text-left hover:bg-white/5 transition-colors"
+        <div className="space-y-3">
+          {faqs.map((faq, index) => {
+            const isOpen = activeIndex === index;
+            return (
+              <motion.div
+                key={faq.question}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: index * 0.03 }}
+                viewport={{ once: true }}
+                className="border border-slate-200 rounded-xl bg-white overflow-hidden"
               >
-                <span className="text-lg font-semibold text-white pr-8">
-                  {faq.question}
-                </span>
-                <motion.div
-                  animate={{ rotate: activeIndex === index ? 180 : 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="flex-shrink-0"
+                <button
+                  onClick={() => setActiveIndex(isOpen ? null : index)}
+                  className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
+                  aria-expanded={isOpen}
                 >
-                  <svg
-                    className="w-6 h-6 text-white"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2.5}
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-                </motion.div>
-              </button>
-              <AnimatePresence>
-                {activeIndex === index && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="overflow-hidden"
-                  >
-                    <div className="px-6 pb-5 text-black leading-relaxed">
-                      {faq.answer}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.div>
-          ))}
+                  <span className="text-base font-medium text-slate-900 pr-6">{faq.question}</span>
+                  <ChevronDown
+                    className={`h-5 w-5 text-slate-500 flex-shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="px-5 pb-5 text-sm leading-relaxed text-slate-600 border-t border-slate-100 pt-4">
+                        {faq.answer}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            );
+          })}
         </div>
 
-        {/* CTA Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          viewport={{ once: true }}
-          className="mt-16 text-center"
-        >
-          <div className="bg-gradient-to-r from-blue-200 via-purple-200 to-pink-200 border border-purple-500/20 rounded-2xl p-8">
-            <h3 className="text-2xl font-bold text-purple-700 mb-4">
-              Still have questions?
-            </h3>
-            <p className="text-neutral-400 mb-6">
-              Our team is here to help you find the perfect solution for your institution
-            </p>
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="px-8 py-3 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 text-white rounded-lg font-medium hover:shadow-lg hover:shadow-purple-500/50 transition-all"
-            >
-              Contact Support
-            </motion.button>
+        <div className="mt-10 border border-slate-200 rounded-xl p-6 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h3 className="text-lg font-semibold text-slate-900">Need more information?</h3>
+            <p className="text-sm text-slate-600 mt-1">Reach out and we’ll help you evaluate EduHub for your team.</p>
           </div>
-        </motion.div>
+          <a
+            href="mailto:support@eduhub.com"
+            className="inline-flex items-center justify-center rounded-md bg-slate-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-800 transition-colors"
+          >
+            Contact support
+          </a>
+        </div>
       </div>
     </section>
   );

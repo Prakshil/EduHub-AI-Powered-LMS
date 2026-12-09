@@ -10,7 +10,6 @@ import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { LoaderTwo } from '@/components/ui/loader';
 import { ArrowLeft, User } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import { normalizeSkills } from '@/utils/skillUtils';
@@ -280,9 +279,9 @@ const EditProfile = () => {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:opacity-90 transition-opacity text-white font-semibold py-6"
+                  className="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-semibold py-6"
                 >
-                  {loading ? <LoaderTwo /> : 'Save Changes'}
+                  {loading ? <span className='inline-block h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin' /> : 'Save Changes'}
                 </Button>
               </div>
             </form>

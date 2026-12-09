@@ -135,7 +135,7 @@ const Announcements = () => {
           </div>
           {canCreate && (
             <Link to="/announcements/create">
-              <Button className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90">
+              <Button className="bg-slate-900 text-white hover:bg-slate-800">
                 <Plus className="h-4 w-4 mr-2" />
                 New Announcement
               </Button>
