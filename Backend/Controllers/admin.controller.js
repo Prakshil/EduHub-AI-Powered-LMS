@@ -207,21 +207,27 @@ export const getDashboardStats = async (req, res, next) => {
 export const updateUserRole = async (req, res, next) => {
     try {
         const { role } = req.body;
-        
-        if (!['user', 'admin'].includes(role)) {
+        const allowedRoles = ['user', 'teacher', 'admin'];
+
+        if (!allowedRoles.includes(role)) {
             throw new ApiError(400, 'Invalid role');
         }
-        
+
+        // Prevent an admin from accidentally demoting themselves
+        if (req.user?._id?.toString() === req.params.id && role !== 'admin') {
+            throw new ApiError(400, 'You cannot change your own admin role.');
+        }
+
         const user = await User.findByIdAndUpdate(
             req.params.id,
             { role },
-            { new: true }
+            { new: true, runValidators: true }
         ).select('-password');
-        
+
         if (!user) {
             throw new ApiError(404, 'User not found');
         }
-        
+
         res.status(200).json(new ApiResponse(200, user, 'User role updated successfully'));
     } catch (error) {
         next(error);

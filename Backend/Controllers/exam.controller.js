@@ -518,6 +518,14 @@ export const submitExam = async (req, res, next) => {
             throw new ApiError(404, 'Exam not found');
         }
 
+        if (!exam.isPublished) {
+            throw new ApiError(403, 'This exam is not published yet');
+        }
+
+        if (exam.dueDate && new Date() > new Date(exam.dueDate)) {
+            throw new ApiError(400, 'Exam deadline has passed');
+        }
+
         const enrollment = await Enrollment.findOne({
             student: studentId,
             course: exam.course._id,

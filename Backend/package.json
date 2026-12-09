@@ -5,13 +5,15 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "check": "node --check app.js",
+    "test": "node --input-type=commonjs -e \"const fs=require('fs');const path=require('path');const {execSync}=require('child_process');function walk(d){return fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>{const p=path.join(d,e.name); if(e.isDirectory()){ if(e.name==='node_modules') return []; return walk(p);} return p.endsWith('.js')?[p]:[];});} const files=walk(process.cwd()); for(const f of files){ execSync('node --check \\\"'+f+'\\\"',{stdio:'inherit'});} console.log('Syntax check passed for',files.length,'files');\""
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@clerk/express": "^2.1.105",
     "@google/genai": "^1.30.0",
     "@google/generative-ai": "^0.24.1",
     "bcrypt": "^6.0.0",

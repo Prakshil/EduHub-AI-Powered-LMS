@@ -140,71 +140,74 @@ export const getAllCourses = async (req, res, next) => {
             isActive,
             includeStudents
         } = req.query;
+        const pageNum = Math.max(parseInt(page, 10) || 1, 1);
+        const limitNum = Math.min(Math.max(parseInt(limit, 10) || 20, 1), 50);
         
         const query = {};
-        
-        if (semester) {
-            query.semester = semester;
-        }
-        
-        if (teacher) {
-            query.teacher = teacher;
-        }
-        
-        if (status) {
-            query.status = status;
-        }
-        
-        if (isActive !== undefined) {
-            query.isActive = isActive === 'true';
-        }
-        
-        let courses = await Course.find(query)
-            .populate('subject', 'name code credits department')
-            .populate('semester', 'name year term isCurrent')
-            .populate('teacher', 'username email teacherProfile profileimage')
-            .populate('prerequisites', 'name code')
-            .sort({ createdAt: -1 });
-        
-        // Filter by search (subject name or code) or department
+        if (semester) query.semester = semester;
+        if (teacher) query.teacher = teacher;
+        if (status) query.status = status;
+        if (isActive !== undefined) query.isActive = isActive === 'true';
+
+        // DB-side subject filtering (avoids loading all courses into memory)
         if (search || department) {
-            courses = courses.filter(course => {
-                const matchSearch = !search || 
-                    course.subject.name.toLowerCase().includes(search.toLowerCase()) ||
-                    course.subject.code.toLowerCase().includes(search.toLowerCase());
-                const matchDepartment = !department || course.subject.department === department;
-                return matchSearch && matchDepartment;
-            });
+            const subjectQuery = {};
+            if (department) subjectQuery.department = department;
+            if (search) {
+                const rx = new RegExp(String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+                subjectQuery.$or = [{ name: rx }, { code: rx }];
+            }
+            const matchedSubjects = await Subject.find(subjectQuery).select('_id').lean();
+            const subjectIds = matchedSubjects.map((s) => s._id);
+            if (subjectIds.length === 0) {
+                return res.status(200).json(new ApiResponse(200, {
+                    courses: [],
+                    pagination: { total: 0, page: pageNum, limit: limitNum, pages: 1 },
+                }, 'Courses fetched successfully'));
+            }
+            query.subject = { $in: subjectIds };
         }
-        
-        const total = courses.length;
-        const skip = (parseInt(page) - 1) * parseInt(limit);
-        let paginatedCourses = courses.slice(skip, skip + parseInt(limit));
 
-        if (includeStudents === 'true') {
-            paginatedCourses = await Promise.all(
-                paginatedCourses.map(async (course) => {
-                    const enrollments = await Enrollment.find({
-                        course: course._id,
-                        status: { $in: ['enrolled', 'graded', 'completed'] },
-                    }).populate('student', 'username email profileimage studentProfile phone gender address');
+        const skip = (pageNum - 1) * limitNum;
+        const [courses, total] = await Promise.all([
+            Course.find(query)
+                .populate('subject', 'name code credits department')
+                .populate('semester', 'name year term isCurrent')
+                .populate('teacher', 'username email teacherProfile profileimage')
+                .populate('prerequisites', 'name code')
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limitNum)
+                .lean(),
+            Course.countDocuments(query),
+        ]);
 
-                    return {
-                        ...course.toObject(),
-                        enrollmentCount: enrollments.length,
-                        enrolledStudents: enrollments,
-                    };
-                })
-            );
+        let paginatedCourses = courses;
+        if (includeStudents === 'true' && courses.length > 0) {
+            const courseIds = courses.map(c => c._id);
+            const enrollments = await Enrollment.find({
+                course: { $in: courseIds },
+                status: { $in: ['enrolled', 'graded', 'completed'] },
+            }).populate('student', 'username email profileimage studentProfile phone gender address').lean();
+            const byCourse = new Map();
+            for (const e of enrollments) {
+                const key = String(e.course);
+                if (!byCourse.has(key)) byCourse.set(key, []);
+                byCourse.get(key).push(e);
+            }
+            paginatedCourses = courses.map((course) => {
+                const enrolledStudents = byCourse.get(String(course._id)) || [];
+                return { ...course, enrollmentCount: enrolledStudents.length, enrolledStudents };
+            });
         }
         
         res.status(200).json(new ApiResponse(200, {
             courses: paginatedCourses,
             pagination: {
                 total,
-                page: parseInt(page),
-                limit: parseInt(limit),
-                pages: Math.ceil(total / parseInt(limit)),
+                page: pageNum,
+                limit: limitNum,
+                pages: Math.ceil(total / limitNum) || 1,
             },
         }, 'Courses fetched successfully'));
     } catch (error) {
@@ -259,12 +262,13 @@ export const updateCourse = async (req, res, next) => {
             }
         }
         
-        // Update the course
-        Object.keys(updates).forEach(key => {
+        // Update the course (whitelist fields)
+        const allowed = ['subject','semester','teacher','section','maxCapacity','schedule','syllabus','status','isActive','description','prerequisites','gradingPolicy'];
+        for (const key of allowed) {
             if (updates[key] !== undefined) {
                 course[key] = updates[key];
             }
-        });
+        }
         
         await course.save();
         

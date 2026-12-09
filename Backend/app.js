@@ -2,6 +2,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
+import { clerkMiddleware } from '@clerk/express';
 import ConnectDB from './Config/dbConnect.js';
 import studentRoute from './Routes/student.route.js';
 import userRoute from './Routes/user.route.js';
@@ -18,41 +19,86 @@ import peopleRoute from './Routes/people.route.js';
 import errorHandler from './middlewares/errorHandler.js';
 dotenv.config();
 
+const requiredEnv = ['MONGODB_URL', 'CLERK_PUBLISHABLE_KEY', 'CLERK_SECRET_KEY'];
+const missingEnv = requiredEnv.filter((name) => !process.env[name]);
+if (missingEnv.length > 0) {
+  console.error(`Missing required environment variables: ${missingEnv.join(', ')}`);
+  console.error('Create Backend/.env from Backend/.env.example and set the required values.');
+  process.exit(1);
+}
+if (!process.env.CORS_ORIGIN) {
+  console.warn('CORS_ORIGIN is not set. Falling back to localhost defaults.');
+}
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 const HOST = '0.0.0.0';
 
+// Basic security headers (lightweight helmet substitute)
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  next();
+});
+
+// Simple in-memory rate limit (per IP+path bucket)
+const rateBuckets = new Map();
+const rateLimit = ({ windowMs, max, keyPrefix = 'rl' }) => (req, res, next) => {
+  const now = Date.now();
+  const ip = req.ip || req.connection?.remoteAddress || 'unknown';
+  const key = `${keyPrefix}:${ip}`;
+  const entry = rateBuckets.get(key);
+  if (!entry || entry.resetAt <= now) {
+    rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return next();
+  }
+  entry.count += 1;
+  if (entry.count > max) {
+    return res.status(429).json({ statusCode: 429, success: false, message: 'Too many requests. Please try again later.', data: null, errors: [] });
+  }
+  next();
+};
+
 // CORS configuration - MUST be before routes
 app.use(cors({
     origin: function (origin, callback) {
-        // Allow requests with no origin (like mobile apps or curl requests)
         if (!origin) return callback(null, true);
 
         const allowedOrigins = [
             'http://localhost:5173',
             'http://localhost:3000',
-        ];
+            process.env.CORS_ORIGIN,
+        ].filter(Boolean);
 
-        // Allow all Vercel deployment URLs (production and previews)
-        const isVercelDomain = origin.includes('student-management-system-mern') &&
-            origin.includes('.vercel.app');
+        const isVercelDomain = origin.includes('.vercel.app');
 
-        if (allowedOrigins.indexOf(origin) !== -1 || isVercelDomain) {
+        if (allowedOrigins.includes(origin) || isVercelDomain) {
             callback(null, true);
         } else {
-            callback(new Error('Not allowed by CORS'));
+            callback(null, false);
         }
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
-    exposedHeaders: ['Set-Cookie'],
-    preflightContinue: false,
-    optionsSuccessStatus: 204
+    allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(cookieParser());
+
+// Rate limit auth endpoints
+app.use('/api/v1/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 200, keyPrefix: 'auth' }));
+const hasClerkKeys = Boolean(process.env.CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY);
+if (hasClerkKeys) {
+  app.use(clerkMiddleware());
+} else {
+  console.warn('?? Clerk keys missing (CLERK_PUBLISHABLE_KEY/CLERK_SECRET_KEY). Auth-protected API routes will return 401 until configured.');
+}
 
 // Simple healthcheck
 app.get('/healthz', (req, res) => {
@@ -92,6 +138,11 @@ app.use('/api/v1/exam', examRoute);
 // Communication Routes
 app.use('/api/v1/announcements', announcementRoute);
 app.use('/api/v1/assignments', assignmentRoute);
+
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({ statusCode: 404, success: false, message: `Route not found: ${req.method} ${req.originalUrl}`, data: null, errors: [] });
+});
 
 // Global error handler should be the last middleware
 app.use(errorHandler);

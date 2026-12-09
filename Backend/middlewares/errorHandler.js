@@ -23,6 +23,13 @@ export default function errorHandler(err, req, res, next) {
     errors = Object.values(err.errors || {}).map((e) => e.message);
   }
 
+  // Mongoose bad ObjectId / cast error
+  else if (err?.name === "CastError") {
+    status = 400;
+    message = `Invalid ${err.path || "id"}`;
+    errors = [message];
+  }
+
   // Duplicate key error
   else if (err?.code === 11000) {
     status = 409;

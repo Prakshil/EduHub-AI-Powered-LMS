@@ -8,22 +8,9 @@ import dns from 'dns';
 import { uploadOnCloudinary } from "../utils/Cloudinary.js";
 import fs from 'fs';
 
-async function validateEmail(email) {
-    
-
-    return new Promise((resolve) => {
-        const domain= email.split('@')[1];
-        dns.resolveMx(domain, (err, addresses) => {
-            if (err || addresses.length === 0) {
-                console.log('invalid domain', domain);
-                resolve(false);
-            }
-            else {
-                console.log('valid domain', domain);
-                resolve(true);
-            }
-        });
-    });
+async function validateEmail() {
+    // MX lookup removed: slow/unreliable and blocks signup. Format is validated elsewhere.
+    return true;
 }
 
 
@@ -140,15 +127,11 @@ const signUp = async (req, res) => {
             skills: parseSkillsInput(skills),
         };
         
-        // Set role if provided (only allow 'user' or 'teacher' from signup)
-        if (role && ['user', 'teacher'].includes(role)) {
-            userDoc.role = role;
-        }
+        // Public signup must not allow privilege escalation. Default role is student/user.
+        userDoc.role = 'user';
         
         // If student (user role) prepare student profile
-        if (!role || role === 'user') {
-            userDoc.studentProfile = await buildStudentProfile(semester);
-        }
+        userDoc.studentProfile = await buildStudentProfile(semester);
         
         if (profileImg) userDoc.profileimage = profileImg; // only set when provided, otherwise let mongoose default apply
 
@@ -219,11 +202,27 @@ const login = async (req, res) => {
 
 const singleUser = async (req, res) => {
     try {
-        const user = await User.findById(req.params.id);
+        const user = await User.findById(req.params.id).select('-password');
         if (!user) {
             return res.status(404).json(new ApiError(404, "User not found"));
         }
-    res.status(200).json(new ApiResponse(200, user, "User retrieved successfully"));
+        const isSelf = req.user?._id?.toString() === req.params.id;
+        const isAdmin = req.user?.role === 'admin';
+        if (!isSelf && !isAdmin) {
+            const safe = {
+                _id: user._id,
+                username: user.username,
+                role: user.role,
+                profileimage: user.profileimage,
+                bio: user.bio,
+                skills: user.skills,
+                studentProfile: user.studentProfile ? { department: user.studentProfile.department, currentSemester: user.studentProfile.currentSemester, section: user.studentProfile.section } : undefined,
+                teacherProfile: user.teacherProfile ? { department: user.teacherProfile.department, specialization: user.teacherProfile.specialization } : undefined,
+                createdAt: user.createdAt,
+            };
+            return res.status(200).json(new ApiResponse(200, safe, "User retrieved successfully"));
+        }
+        res.status(200).json(new ApiResponse(200, user, "User retrieved successfully"));
     } catch (error) {
         res.status(500).json(new ApiError(500, "Failed to retrieve user", [error.message]));
     }
@@ -233,6 +232,19 @@ const singleUser = async (req, res) => {
 
 const updateUser = async (req, res) => {
     try {
+                const isSelf = req.user?._id?.toString() === req.params.id;
+                const isAdmin = req.user?.role === 'admin';
+                if (!isSelf && !isAdmin) {
+                    return res.status(403).json(new ApiError(403, "Forbidden: cannot update another user"));
+                }
+                // Prevent privilege escalation / sensitive field changes
+                delete req.body.password;
+                delete req.body.email; // email is managed by Clerk
+                if (!isAdmin) {
+                    delete req.body.role;
+                    delete req.body.clerkId;
+                }
+
                 // If a new file is uploaded, send to Cloudinary and set profileimage in body
                 if (req.file?.path) {
                     try {
@@ -265,7 +277,16 @@ const updateUser = async (req, res) => {
                     );
                 }
 
-                const user = await User.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+                // Whitelist fields to prevent mass assignment
+                const allowed = ['username', 'phone', 'dob', 'age', 'gender', 'address', 'skills', 'profileimage', 'bio', 'studentProfile', 'teacherProfile', 'name'];
+                const updates = {};
+                for (const key of allowed) {
+                    if (req.body[key] !== undefined) updates[key] = req.body[key];
+                }
+                // Never allow clerkId/password/email/role through this endpoint (use admin role endpoint)
+                delete updates.clerkId; delete updates.password; delete updates.email; delete updates.role;
+
+                const user = await User.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
         if (!user) {
             return res.status(404).json(new ApiError(404, "User not found"));
         }   
@@ -279,6 +300,11 @@ const updateUser = async (req, res) => {
 
 const deleteUser = async (req, res) => {
     try {
+        const isSelf = req.user?._id?.toString() === req.params.id;
+        const isAdmin = req.user?.role === 'admin';
+        if (!isSelf && !isAdmin) {
+            return res.status(403).json(new ApiError(403, "Forbidden: cannot delete another user"));
+        }
         const user = await User.findByIdAndDelete(req.params.id);
         if (!user) {
             return res.status(404).json(new ApiError(404, "User not found"));
@@ -290,4 +316,13 @@ const deleteUser = async (req, res) => {
         res.status(500).json(new ApiError(500, "Failed to delete user", [error.message]));
     }
 };
-export { signUp, login, singleUser, updateUser, deleteUser };
+
+const getMe = async (req, res) => {
+    try {
+        if (!req.user) return res.status(401).json(new ApiError(401, "Unauthorized"));
+        return res.status(200).json(new ApiResponse(200, req.user, "Current user"));
+    } catch (error) {
+        return res.status(500).json(new ApiError(500, "Failed to fetch current user", [error.message]));
+    }
+};
+export { signUp, login, singleUser, updateUser, deleteUser, getMe };

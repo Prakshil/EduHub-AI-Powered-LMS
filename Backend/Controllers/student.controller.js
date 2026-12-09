@@ -59,7 +59,11 @@ const singleStudent = async (req, res, next) => {
 const updateStudent = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const updates = { ...req.body };
+    const allowed = ['firstname', 'lastname', 'email', 'age', 'phone', 'gender', 'profileImage'];
+    const updates = {};
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
 
     // form-data sends numbers as strings; coerce when present
     if (typeof updates.age !== 'undefined') updates.age = Number(updates.age);

@@ -1,5 +1,6 @@
 import express from 'express';
 import { isAuthenticated } from '../middlewares/auth.middleware.js';
+import { validateObjectIdParam } from '../middlewares/validateObjectId.js';
 import { isTeacherOrAdmin } from '../middlewares/teacher.middleware.js';
 import { getStudentUsers, getStudentProfileDetails } from '../Controllers/admin.controller.js';
 import ApiError from '../utils/ApiError.js';
@@ -32,7 +33,7 @@ const canViewStudentProfile = (req, res, next) => {
 router.use(isAuthenticated);
 
 router.get('/students', isTeacherOrAdmin, getStudentUsers);
-router.get('/students/:id', canViewStudentProfile, getStudentProfileDetails);
+router.get('/students/:id', canViewStudentProfile, validateObjectIdParam('id'), getStudentProfileDetails);
 
 export default router;
 

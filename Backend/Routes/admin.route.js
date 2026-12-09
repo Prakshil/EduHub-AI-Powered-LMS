@@ -11,6 +11,7 @@ import {
 } from '../Controllers/admin.controller.js';
 import { isAuthenticated } from '../middlewares/auth.middleware.js'; // already correct, no change needed
 import { isAdmin } from '../middlewares/admin.middleware.js';
+import { validateObjectIdParam } from '../middlewares/validateObjectId.js';
 
 const router = express.Router();
 
@@ -21,13 +22,13 @@ router.get('/stats', getDashboardStats);
 
 // User management routes
 router.get('/users', getAllUsers);
-router.get('/users/:id', getUserById);
-router.delete('/users/:id', deleteUser);
-router.patch('/users/:id/role', updateUserRole);
+router.get('/users/:id', validateObjectIdParam('id'), getUserById);
+router.delete('/users/:id', validateObjectIdParam('id'), deleteUser);
+router.patch('/users/:id/role', validateObjectIdParam('id'), updateUserRole);
 
 // Student management routes
 router.get('/students', getAllStudents);
-router.get('/students/:id', getStudentById);
-router.delete('/students/:id', deleteStudent);
+router.get('/students/:id', validateObjectIdParam('id'), getStudentById);
+router.delete('/students/:id', validateObjectIdParam('id'), deleteStudent);
 
 export default router;

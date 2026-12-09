@@ -2,6 +2,13 @@ import mongoose from 'mongoose';
 import validator from 'validator';
 
 const userSchema = new mongoose.Schema({
+    clerkId: {
+        type: String,
+        unique: true,
+        sparse: true,
+        index: true,
+        trim: true,
+    },
     username: {
         type: String,
         required: true,
@@ -23,8 +30,8 @@ const userSchema = new mongoose.Schema({
     },
     password: {
         type: String,
-        required: true,
-        select: false // do not return hashed password by default
+        required: false,
+        select: false // legacy local-auth only
     },
     phone:{
         type: Number,
@@ -32,16 +39,16 @@ const userSchema = new mongoose.Schema({
     },
     dob:{
         type: Date,
-        required: true,
+        required: false,
         default: Date.now
     },
     age:{
         type: Number,
-        min:18
+        min:0
     },
     gender: {
         type: String,
-        required: [true, "Gender is required"],
+        required: false,
         trim: true,
         lowercase: true,
         enum: {
