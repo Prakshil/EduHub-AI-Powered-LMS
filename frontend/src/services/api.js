@@ -480,4 +480,20 @@ export const assignmentAPI = {
   },
 };
 
+// Notification APIs
+export const notificationAPI = {
+  getMyNotifications: async (params = {}) => {
+    const response = await api.get('/notifications', { params });
+    return response.data;
+  },
+  markRead: async (id) => {
+    const response = await api.patch(/notifications//read);
+    return response.data;
+  },
+  markAllRead: async () => {
+    const response = await api.patch('/notifications/read-all');
+    return response.data;
+  },
+};
+
 export default api;

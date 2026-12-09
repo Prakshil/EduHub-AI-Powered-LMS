@@ -718,3 +718,11 @@ EduHub is an LMS with 3 roles:
 pm run migrate:indexes.
 - [x] Confirmed key indexes exist on Enrollment/Course; added AuditLog/WebhookEvent indexes and soft-delete-aware user handling.
 - [ ] Remaining (needs separate phase/infra): Sentry/OpenTelemetry integration, Mongo transaction rollout for multi-document flows, BullMQ/Redis background jobs, S3/GCS/Cloudinary storage migration, full controller response-contract refactor.
+
+## Phase 3 - Frontend product/UX upgrades (foundation)
+- [x] Added reusable UI state components (WidgetSkeleton, EmptyState, ErrorState).
+- [x] Integrated widget-level empty/error handling into Admin Dashboard student list and added dashboard-level error fallback.
+- [x] Added backend notification groundwork (model/controller/routes: list, unread count, mark read, mark all read) and mounted /api/v1/notifications.
+- [x] Added frontend 
+otificationAPI client methods.
+- [ ] Remaining Phase 3: notification bell/page UI, real event emission, course progress/bookmarks/resume, assignment drafts/history/rubrics, exam autosave/locks, admin bulk tools/CSV/invite, teacher gradebook/rubrics/exports, full accessibility/responsive QA across all dashboards.

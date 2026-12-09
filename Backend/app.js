@@ -16,6 +16,7 @@ import gradeRoute from './Routes/grade.route.js';
 import announcementRoute from './Routes/announcement.route.js';
 import assignmentRoute from './Routes/assignment.route.js';
 import peopleRoute from './Routes/people.route.js';
+import notificationRoute from './Routes/notification.route.js';
 import webhookRoute from './Routes/webhook.route.js';
 import errorHandler from './middlewares/errorHandler.js';
 import { requestIdMiddleware } from './middlewares/requestId.middleware.js';
@@ -114,6 +115,7 @@ app.use('/api/v1/grades', gradeRoute);
 app.use('/api/v1/announcements', announcementRoute);
 app.use('/api/v1/assignments', assignmentRoute);
 app.use('/api/v1', peopleRoute);
+app.use('/api/v1/notifications', notificationRoute);
 
 app.use((req, res) => {
   res.status(404).json({ success: false, statusCode: 404, message: 'Route not found', data: null, errors: [], requestId: req.requestId });

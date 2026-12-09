@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
+import EmptyState from '@/components/ui-states/EmptyState';
+import ErrorState from '@/components/ui-states/ErrorState';
+import { WidgetSkeleton } from '@/components/ui-states/WidgetSkeleton';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
@@ -46,6 +49,7 @@ const AdminDashboard = () => {
   const [semesters, setSemesters] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dashboardError, setDashboardError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('students');
   const [pagination, setPagination] = useState({ page: 1, limit: 10 });
@@ -533,10 +537,13 @@ const AdminDashboard = () => {
                   <div className="text-right">Actions</div>
                 </div>
                 <div className="max-h-[520px] overflow-y-auto divide-y divide-slate-200 bg-white">
-                  {students.length === 0 ? (
-                    <div className="px-6 py-12 text-center">
-                      <p className="text-sm font-medium text-slate-900">No students found</p>
-                      <p className="text-sm text-slate-500 mt-1">Try adjusting your search.</p>
+                  {dashboardError ? (
+                    <div className="p-4">
+                      <ErrorState title="Students could not be loaded" message={dashboardError} onRetry={fetchDashboardData} />
+                    </div>
+                  ) : students.length === 0 ? (
+                    <div className="p-4">
+                      <EmptyState title="No students found" description="Try adjusting your search or add a new student." />
                     </div>
                   ) : (
                     students.map((studentData) => {
