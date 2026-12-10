@@ -3,6 +3,7 @@ import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import AuditLog from '../Models/auditLog.model.js';
 import { recordAudit } from '../utils/audit.js';
+import Enrollment from '../Models/Enrollment.model.js';
 
 const buildUserQuery = ({ search = '', role = '', includeDeleted = false }) => {
   const query = {};
@@ -221,5 +222,41 @@ export const createUser = async (req, res, next) => {
     });
     try { await AuditLog.create({ actor: req.user?._id, action: 'admin.user.create', targetType: 'User', targetId: user._id, metadata: { role } }); } catch {}
     return res.status(201).json(new ApiResponse(201, { user }, 'User pre-provisioned'));
+  } catch (error) { next(error); }
+};
+
+
+export const getStudentUsers = async (req, res, next) => {
+  try {
+    req.query = { ...req.query, role: 'user' };
+    return await getAllUsers(req, res, next);
+  } catch (error) { next(error); }
+};
+
+export const getStudentProfileDetails = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const requester = req.user;
+
+    const student = await User.findById(id).select('-password');
+    if (!student || student.isDeleted) throw new ApiError(404, 'Student not found');
+    if (student.role !== 'user') throw new ApiError(400, 'Requested user is not a student');
+
+    if (requester.role === 'user' && requester._id.toString() !== id.toString()) {
+      throw new ApiError(403, 'Access denied');
+    }
+
+    const enrollments = await Enrollment.find({ student: id })
+      .populate({
+        path: 'course',
+        populate: [
+          { path: 'subject', select: 'name code credits department' },
+          { path: 'teacher', select: 'username email profileimage' },
+          { path: 'semester', select: 'name year term isCurrent' },
+        ],
+      })
+      .sort({ createdAt: -1 });
+
+    res.status(200).json(new ApiResponse(200, { student, enrollments }, 'Student profile fetched successfully'));
   } catch (error) { next(error); }
 };
