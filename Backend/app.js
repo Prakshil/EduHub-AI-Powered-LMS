@@ -29,8 +29,12 @@ import { initMonitoring } from './utils/monitoring.js';
 dotenv.config();
 
 const isProd = process.env.NODE_ENV === 'production';
-const requiredEnv = ['MONGODB_URL', 'CLERK_PUBLISHABLE_KEY', 'CLERK_SECRET_KEY'];
-if (isProd) requiredEnv.push('CORS_ALLOWED_ORIGINS');
+const requiredEnv = ['CLERK_PUBLISHABLE_KEY', 'CLERK_SECRET_KEY'];
+if (!process.env.MONGODB_URL && !process.env.MONGODB_URI) requiredEnv.push('MONGODB_URI (or MONGODB_URL)');
+if (isProd) {
+  const hasCorsOrigin = Boolean(process.env.CORS_ALLOWED_ORIGINS || process.env.CORS_ORIGIN || process.env.FRONTEND_URL);
+  if (!hasCorsOrigin) requiredEnv.push('CORS_ALLOWED_ORIGINS (or FRONTEND_URL)');
+}
 const missingEnv = requiredEnv.filter((name) => !process.env[name]);
 if (missingEnv.length > 0) {
   console.error(`Missing required environment variables: ${missingEnv.join(', ')}`);
