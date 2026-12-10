@@ -162,6 +162,7 @@ function App() {
 
             {/* Announcements */}
             <Route path="/announcements" element={<ProtectedRoute><Announcements /></ProtectedRoute>} />
+              <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
             <Route path="/announcements/create" element={<ProtectedRoute roles={['teacher', 'admin']}><CreateAnnouncement /></ProtectedRoute>} />
             <Route path="/announcements/:id" element={<ProtectedRoute><Announcements /></ProtectedRoute>} />
 

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useClerk } from "@clerk/react";
 import { useAuth } from "@/context/AuthContext";
+import { notificationAPI } from "@/services/api";
 import SearchDialog from "@/components/SearchDialog";
 import {
   Home,
@@ -21,6 +22,7 @@ import {
   FileText,
   User,
   Search,
+  Bell,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +33,7 @@ const RoleNavbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const { user, logout } = useAuth();
   const { openSignIn, openSignUp } = useClerk();
   const navigate = useNavigate();

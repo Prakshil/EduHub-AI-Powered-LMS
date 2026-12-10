@@ -5,6 +5,7 @@ import Enrollment from '../Models/Enrollment.model.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import nodemailer from 'nodemailer';
+import Notification from '../Models/notification.model.js';
 
 // Create announcement (Admin/Teacher)
 export const createAnnouncement = async (req, res, next) => {
@@ -70,6 +71,20 @@ export const createAnnouncement = async (req, res, next) => {
             recipients = users.map(u => u._id);
         }
         
+        // Create in-app notifications for recipients
+        if (recipients.length > 0) {
+            const uniqueRecipientIds = [...new Set(recipients.map((id) => id.toString()))];
+            const docs = uniqueRecipientIds.map((recipientId) => ({
+                recipient: recipientId,
+                type: 'announcement',
+                title: 'New announcement',
+                message: title,
+                link: '/announcements',
+                meta: { announcementId: announcement._id, courseId: course || null },
+            }));
+            await Notification.insertMany(docs, { ordered: false }).catch(() => {});
+        }
+
         // Send email notifications if requested
         if (sendEmail && recipients.length > 0) {
             // Queue email sending (in production, use a job queue)
