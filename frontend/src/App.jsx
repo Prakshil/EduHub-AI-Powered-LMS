@@ -78,9 +78,31 @@ function PageLoader() {
 
 function RoleRedirect() {
   const { user, loading, isSignedIn, authError, refreshUser } = useAuth();
+  const [slow, setSlow] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!loading) { setSlow(false); return; }
+    const t = setTimeout(() => setSlow(true), 12000);
+    return () => clearTimeout(t);
+  }, [loading]);
 
   if (!isSignedIn) return <Navigate to="/sign-in" replace />;
-  if (loading) return <PageLoader />;
+  if (loading) {
+    return (
+      <div className="min-h-screen w-full bg-slate-50 flex items-center justify-center px-4">
+        <div className="text-center max-w-md">
+          <div className="h-10 w-10 rounded-full border-2 border-slate-200 border-t-slate-800 animate-spin mx-auto" />
+          <p className="text-sm font-medium text-slate-600 mt-4">Loading your account...</p>
+          {slow && (
+            <div className="mt-4">
+              <p className="text-sm text-slate-500 mb-3">This is taking longer than usual. The backend may be waking up or CORS/env settings may be wrong.</p>
+              <button onClick={() => refreshUser?.()} className="px-4 py-2 rounded-lg bg-black text-white text-sm">Retry</button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
   if (!user) {
     return (
       <div className="min-h-screen w-full bg-white flex items-center justify-center px-4">
