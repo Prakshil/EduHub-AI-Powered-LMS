@@ -1,5 +1,6 @@
 import ApiError from "../utils/ApiError.js";
 import { logger } from "../utils/logger.js";
+import { captureException } from "../utils/monitoring.js";
 
 // Centralized Express error handler
 export default function errorHandler(err, req, res, next) {
@@ -65,7 +66,10 @@ export default function errorHandler(err, req, res, next) {
   };
 
   const logMeta = { requestId: req.requestId, status, message, path: req.originalUrl, method: req.method };
-  if (status >= 500) logger.error("request.error", { ...logMeta, errors, stack: err?.stack });
+  if (status >= 500) {
+    logger.error("request.error", { ...logMeta, errors, stack: err?.stack });
+    captureException(err, logMeta);
+  }
   else logger.warn("request.error", { ...logMeta, errors });
 
   return res.status(status).json(errorResponse);

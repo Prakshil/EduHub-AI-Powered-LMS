@@ -23,6 +23,7 @@ import { requestIdMiddleware } from './middlewares/requestId.middleware.js';
 import { createRateLimiter } from './middlewares/rateLimit.middleware.js';
 import { requestLogger } from './middlewares/requestLogger.middleware.js';
 import { logger } from './utils/logger.js';
+import { initMonitoring } from './utils/monitoring.js';
 
 dotenv.config();
 
@@ -47,6 +48,7 @@ app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(requestIdMiddleware);
 app.use(requestLogger);
+app.use(requestMetrics);
 
 const normalizeOrigin = (value) => String(value || '').trim().replace(/\/$/, '');
 const configuredOrigins = (process.env.CORS_ALLOWED_ORIGINS || process.env.CORS_ORIGIN || process.env.FRONTEND_URL || 'http://localhost:5173')
