@@ -23,6 +23,7 @@ import errorHandler from './middlewares/errorHandler.js';
 import { requestIdMiddleware } from './middlewares/requestId.middleware.js';
 import { createRateLimiter } from './middlewares/rateLimit.middleware.js';
 import { requestLogger } from './middlewares/requestLogger.middleware.js';
+import { requestMetrics } from './middlewares/metrics.middleware.js';
 import { logger } from './utils/logger.js';
 import { initMonitoring } from './utils/monitoring.js';
 
