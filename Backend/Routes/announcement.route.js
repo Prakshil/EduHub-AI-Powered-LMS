@@ -1,4 +1,5 @@
 import express from 'express';
+import { cacheGet } from '../middlewares/cache.middleware.js';
 import {
     createAnnouncement,
     getAllAnnouncements,
@@ -18,7 +19,7 @@ import { idParam, announcementCreateSchema, paginationSchema } from '../validati
 
 const router = express.Router();
 
-router.get('/', verifyJWT, validate({ query: paginationSchema }), getAllAnnouncements);
+router.get('/', cacheGet(30), verifyJWT, validate({ query: paginationSchema }), getAllAnnouncements);
 router.get('/categories', verifyJWT, getCategories);
 router.get('/unread-count', verifyJWT, getUnreadCount);
 router.get('/my-announcements', verifyJWT, isTeacherOrAdmin, getMyAnnouncements);

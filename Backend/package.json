@@ -6,8 +6,9 @@
   "scripts": {
     "start": "node app.js",
     "check": "node --check app.js",
-    "test": "node --input-type=commonjs -e \"const fs=require('fs');const path=require('path');const {execSync}=require('child_process');function walk(d){return fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>{const p=path.join(d,e.name); if(e.isDirectory()){ if(e.name==='node_modules') return []; return walk(p);} return p.endsWith('.js')?[p]:[];});} const files=walk(process.cwd()); for(const f of files){ execSync('node --check \\\"'+f+'\\\"',{stdio:'inherit'});} console.log('Syntax check passed for',files.length,'files');\"",
-    "migrate:indexes": "node scripts/migrations/ensureIndexes.js"
+    "test": "node --input-type=commonjs -e \"const fs=require('fs');const path=require('path');const {execSync}=require('child_process');function walk(d){return fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>{const p=path.join(d,e.name); if(e.isDirectory()){ if(e.name==='node_modules') return []; return walk(p);} return p.endsWith('.js')?[p]:[];});} const files=walk(process.cwd()); for(const f of files){ execSync('node --check \\\"'+f+'\\\"',{stdio:'inherit'});} console.log('Syntax check passed for',files.length,'files');\" && node --test tests/*.test.mjs",
+    "migrate:indexes": "node scripts/migrations/ensureIndexes.js",
+    "test:unit": "node --test tests/*.test.mjs"
   },
   "keywords": [],
   "author": "",

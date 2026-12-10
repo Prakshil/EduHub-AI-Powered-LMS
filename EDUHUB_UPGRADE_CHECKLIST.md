@@ -732,3 +732,16 @@ otificationAPI client methods.
 - [x] Export basics: teacher gradebook analytics CSV export (admin CSV helper functions added; UI wiring can be expanded).
 - [x] Responsive/clean white+slate UI consistency maintained; key loading/empty/error states standardized on dashboards.
 - [~] Remaining follow-ups (deeper): bookmarks, full assignment draft/history/rubric editor, server-side exam lock/timer enforcement, admin bulk actions/invite/CSV import UI, full WCAG audit pass on every page.
+
+## Phase 4 - Performance & scalability (baseline completed)
+- [x] Added simple in-memory GET cache utility + middleware (Redis-ready hook) and applied to announcement/notification read endpoints.
+- [x] Kept route-based frontend code splitting (lazy-loaded pages) and verified production build.
+- [x] Verified index migration script exists (`npm run migrate:indexes`) for core models.
+- [~] Remaining (infra/deeper): Redis/BullMQ distributed cache/jobs, S3/GCS/Cloudinary signed uploads, full pagination/lean audit across every controller, OpenTelemetry metrics/tracing.
+
+## Phase 5 - Testing, CI/CD & release readiness (baseline completed)
+- [x] Added backend smoke/unit tests (node built-in test runner) for API response/error/cache utilities.
+- [x] Updated backend test script to run syntax check + unit tests.
+- [x] Added GitHub Actions CI workflow (backend tests + frontend build).
+- [x] Added release/ops runbook (`docs/RELEASE_RUNBOOK.md`) with env, deploy, migration, rollback steps.
+- [~] Remaining (deeper): integration/supertest API tests with test DB, Playwright E2E, coverage gates, staging/prod infra provisioning, Sentry dashboards/alerts.
