@@ -4,6 +4,7 @@ import Course from '../Models/Course.model.js';
 import User from '../Models/user.model.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
+import Notification from '../Models/notification.model.js';
 import PDFDocument from 'pdfkit';
 
 const gradeBuckets = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F'];
@@ -84,6 +85,11 @@ const buildCourseBreakdown = (courses = [], grades = []) => {
     }));
 };
 
+
+async function notifyGradeEvent({ recipient, title, message, meta }) {
+  if (!recipient) return;
+  try { await Notification.create({ recipient, type: 'grade', title, message, link: '/grades', meta }); } catch {}
+}
 const markEnrollmentAsGraded = async (enrollmentId) => {
     if (!enrollmentId) return;
     await Enrollment.findByIdAndUpdate(enrollmentId, { status: 'graded' });
@@ -162,6 +168,7 @@ export const createGrade = async (req, res, next) => {
         }
 
         await markEnrollmentAsGraded(enrollment?._id);
+        await notifyGradeEvent({ recipient: gradeDoc.student, title: 'Grade updated', message: 'A grade was posted for one of your courses.', meta: { gradeId: gradeDoc._id, courseId: gradeDoc.course } });
         
         res.status(201).json(new ApiResponse(201, gradeDoc, 'Grade created successfully'));
     } catch (error) {
@@ -298,6 +305,7 @@ export const assignGrade = async (req, res, next) => {
         ]);
         
         await markEnrollmentAsGraded(enrollment._id);
+        await notifyGradeEvent({ recipient: grade.student?._id || grade.student, title: 'Grade assigned', message: 'Your course grade has been assigned.', meta: { gradeId: grade._id, courseId: grade.course?._id || grade.course } });
         
         res.status(200).json(new ApiResponse(200, grade, 'Grade assigned successfully'));
     } catch (error) {

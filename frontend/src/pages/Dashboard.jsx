@@ -23,6 +23,7 @@ const Dashboard = () => {
   const [newEvent, setNewEvent] = useState({ title: '', date: '', time: '', type: 'event' });
   const [stats, setStats] = useState({ activeClasses: 0, upcomingEvents: 0, cgpa: 0 });
   const [loadingStats, setLoadingStats] = useState(true);
+  const [myEnrollments, setMyEnrollments] = useState([]);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -34,9 +35,9 @@ const Dashboard = () => {
         ]);
         const enrollments = enrollRes.status === 'fulfilled' ? (enrollRes.value?.data || enrollRes.value?.enrollments || []) : [];
         const ann = annRes.status === 'fulfilled' ? (annRes.value?.data?.announcements || annRes.value?.data || annRes.value?.announcements || []) : [];
-        const active = Array.isArray(enrollments)
-          ? enrollments.filter(e => ['enrolled', 'active', 'approved'].includes((e.status || '').toLowerCase())).length || enrollments.length
-          : 0;
+        const list = Array.isArray(enrollments) ? enrollments : [];
+        const active = list.filter(e => ['enrolled', 'active', 'approved'].includes((e.status || '').toLowerCase())).length || list.length;
+        setMyEnrollments(list.slice(0, 4));
         setStats({
           activeClasses: active,
           upcomingEvents: Array.isArray(ann) ? ann.length : 0,
@@ -145,7 +146,7 @@ const Dashboard = () => {
                         {skill}
                       </span>
                     )) : (
-                      <p className="text-sm text-slate-500">No skills added yet.</p>
+                      <EmptyState title="No skills added yet" description="Add skills from your profile to personalize your dashboard." />
                     )}
                   </div>
                 </div>
@@ -213,7 +214,7 @@ const Dashboard = () => {
                       </div>
                     )) : (
                       <div className="py-8 text-center border border-dashed border-slate-200 rounded-lg">
-                        <p className="text-sm text-slate-500">No events scheduled.</p>
+                        <EmptyState title="No events scheduled" description="Your upcoming schedule will appear here." />
                       </div>
                     )}
                   </div>

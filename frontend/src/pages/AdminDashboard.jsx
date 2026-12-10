@@ -50,6 +50,18 @@ const AdminDashboard = () => {
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState('');
+
+  const downloadCsv = (filename, rows) => {
+    if (!rows?.length) { toast.error('No data to export'); return; }
+    const headers = Object.keys(rows[0]);
+    const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const csv = [headers.join(','), ...rows.map(r => headers.map(h => esc(r[h])).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+  };
+  const exportStudentsCsv = () => downloadCsv('students.csv', students.map(s => ({ name: s.username || s.name || '', email: s.email || '', role: s.role || '', department: s.department?.name || s.department || '', semester: s.semester?.name || s.semester || '' })));
+  const exportCoursesCsv = () => downloadCsv('courses.csv', courses.map(c => ({ code: c.subject?.code || c.code || '', name: c.subject?.name || c.name || '', section: c.section || '', department: c.department?.name || c.department || '', teacher: c.teacher?.username || c.teacher?.email || '', enrolled: c.enrolledCount ?? '', capacity: c.maxCapacity ?? '' })));
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('students');
   const [pagination, setPagination] = useState({ page: 1, limit: 10 });

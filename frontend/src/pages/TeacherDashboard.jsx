@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
+import EmptyState from '@/components/ui-states/EmptyState';
+import ErrorState from '@/components/ui-states/ErrorState';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
@@ -41,6 +43,7 @@ const TeacherDashboard = () => {
   const [courses, setCourses] = useState([]);
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dashboardError, setDashboardError] = useState('');
   const [activeTab, setActiveTab] = useState('courses');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCourse, setSelectedCourse] = useState(null);
@@ -103,6 +106,25 @@ const TeacherDashboard = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const downloadCsv = (filename, rows) => {
+    if (!rows?.length) { toast.error('No data to export'); return; }
+    const headers = Object.keys(rows[0]);
+    const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const csv = [headers.join(','), ...rows.map(r => headers.map(h => esc(r[h])).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url);
+  };
+  const exportGradeAnalyticsCsv = () => {
+    const rows = (gradeAnalytics?.courseBreakdown || []).map(c => ({
+      course: c.courseName || c.name || '',
+      code: c.courseCode || c.code || '',
+      totalGrades: c.totalGrades ?? c.count ?? '',
+      average: c.averagePercentage ?? c.average ?? '',
+      passRate: c.passRate ?? '',
+    }));
+    downloadCsv('teacher-gradebook-summary.csv', rows);
   };
 
   const loadGradeAnalytics = async () => {
@@ -397,7 +419,7 @@ const formatEnrollmentStatus = (status) => {
             <div className="space-y-4">
               <h3 className="text-xl font-bold text-gray-800 mb-4">My Teaching Courses</h3>
               {courses.length === 0 ? (
-                <p className="text-slate-500 text-center py-8">No courses assigned yet</p>
+                <EmptyState title="No courses assigned yet" description="Courses assigned to you will appear here." />
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {courses.map((course) => (
@@ -450,7 +472,7 @@ const formatEnrollmentStatus = (status) => {
 
               <div className="space-y-3 max-h-[500px] overflow-y-auto">
                 {filteredStudents.length === 0 ? (
-                  <p className="text-slate-500 text-center py-8">No students found</p>
+                  <EmptyState title="No students found" description="Students enrolled in your courses will appear here." />
                 ) : (
                   filteredStudents.map((student) => (
                     <div

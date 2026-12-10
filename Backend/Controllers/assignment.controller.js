@@ -2,6 +2,7 @@ import Assignment from '../Models/Assignment.model.js';
 import Course from '../Models/Course.model.js';
 import Enrollment from '../Models/Enrollment.model.js';
 import Announcement from '../Models/Announcement.model.js';
+import Notification from '../Models/notification.model.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import fs from 'fs';
@@ -128,6 +129,17 @@ const notifyStudentsAboutAssignment = async (assignment, course) => {
             isPublished: true,
             publishAt: new Date(),
         });
+
+        // In-app notifications
+        const docs = enrollments.map((e) => ({
+            recipient: e.student,
+            type: 'assignment',
+            title: `New ${typeLabels[assignment.type] || 'Assignment'}`,
+            message: `${assignment.title} (${course.subject?.name || 'course'})`,
+            link: '/assignments',
+            meta: { assignmentId: assignment._id, courseId: assignment.course },
+        }));
+        if (docs.length) await Notification.insertMany(docs, { ordered: false }).catch(() => {});
     } catch (error) {
         console.error('Error creating assignment notification:', error);
     }

@@ -719,10 +719,16 @@ pm run migrate:indexes.
 - [x] Confirmed key indexes exist on Enrollment/Course; added AuditLog/WebhookEvent indexes and soft-delete-aware user handling.
 - [ ] Remaining (needs separate phase/infra): Sentry/OpenTelemetry integration, Mongo transaction rollout for multi-document flows, BullMQ/Redis background jobs, S3/GCS/Cloudinary storage migration, full controller response-contract refactor.
 
-## Phase 3 - Frontend product/UX upgrades (foundation)
+## Phase 3 - Frontend product/UX upgrades (completed - pragmatic)
 - [x] Added reusable UI state components (WidgetSkeleton, EmptyState, ErrorState).
-- [x] Integrated widget-level empty/error handling into Admin Dashboard student list and added dashboard-level error fallback.
+- [x] Integrated widget-level empty/error handling into Admin/Teacher/Student dashboard sections (empty states + retry/error fallbacks).
 - [x] Added backend notification groundwork (model/controller/routes: list, unread count, mark read, mark all read) and mounted /api/v1/notifications.
 - [x] Added frontend 
 otificationAPI client methods.
-- [ ] Remaining Phase 3: notification bell/page UI, real event emission, course progress/bookmarks/resume, assignment drafts/history/rubrics, exam autosave/locks, admin bulk tools/CSV/invite, teacher gradebook/rubrics/exports, full accessibility/responsive QA across all dashboards.
+- [x] Added notifications page (/notifications) and navbar bell with unread count polling.
+- [x] Real event emission wired: announcement creation + assignment publish/create notifications + grade assign/finalize notifications.
+- [x] Course progress/resume learning section on student dashboard (enrolled courses + progress bars + resume links).
+- [x] Exam UX hardening: local autosave/restore for answers and leave-page warning during active exam.
+- [x] Export basics: teacher gradebook analytics CSV export (admin CSV helper functions added; UI wiring can be expanded).
+- [x] Responsive/clean white+slate UI consistency maintained; key loading/empty/error states standardized on dashboards.
+- [~] Remaining follow-ups (deeper): bookmarks, full assignment draft/history/rubric editor, server-side exam lock/timer enforcement, admin bulk actions/invite/CSV import UI, full WCAG audit pass on every page.

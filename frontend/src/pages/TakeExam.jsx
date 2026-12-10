@@ -44,6 +44,24 @@ const TakeExam = () => {
     return () => clearInterval(timer);
   }, [examId]);
 
+  // Autosave answers locally (Phase 3 UX hardening)
+  useEffect(() => {
+    if (!examId || hasSubmitted || !exam || answers.length === 0) return;
+    try {
+      localStorage.setItem(`exam_draft_${examId}`, JSON.stringify({ answers, currentQuestion, savedAt: Date.now() }));
+    } catch {}
+  }, [answers, currentQuestion, examId, hasSubmitted, exam]);
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (hasSubmitted || !exam) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [hasSubmitted, exam]);
+
   const loadExam = async () => {
     try {
       setLoading(true);
@@ -61,9 +79,17 @@ const TakeExam = () => {
         
         setExam(examData.exam);
         
-        // Initialize answers array
+        // Initialize answers array (restore local autosave if present)
+        let restored = null;
+        try {
+          const raw = localStorage.getItem(`exam_draft_${examId}`);
+          restored = raw ? JSON.parse(raw) : null;
+        } catch {}
         if (examData.existingResult && examData.existingResult.answers) {
           setAnswers(examData.existingResult.answers);
+        } else if (restored?.answers?.length === examData.exam.questions.length) {
+          setAnswers(restored.answers);
+          if (typeof restored.currentQuestion === 'number') setCurrentQuestion(restored.currentQuestion);
         } else {
           setAnswers(
             examData.exam.questions.map((_, index) => ({
