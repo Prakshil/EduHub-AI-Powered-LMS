@@ -5,12 +5,13 @@ dotenv.config();
 
 const ConnectDB = async () => {
   try {
-    if (!process.env.MONGODB_URL) {
-      throw new Error('MONGODB_URL is not defined in environment variables');
+    const mongoUrl = process.env.MONGODB_URL || process.env.MONGODB_URI;
+    if (!mongoUrl) {
+      throw new Error('MONGODB_URL or MONGODB_URI is not defined in environment variables');
     }
     
     
-    await mongoose.connect(process.env.MONGODB_URL, {
+    await mongoose.connect(mongoUrl, {
       dbName: process.env.DB_NAME,
       serverSelectionTimeoutMS: 15000,
       family: 4,
