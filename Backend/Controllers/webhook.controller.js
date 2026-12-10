@@ -6,7 +6,7 @@ import { upsertLocalUserFromClerk, markLocalUserDeletedByClerkId } from '../serv
 
 export const handleClerkWebhook = async (req, res, next) => {
   try {
-    const secret = process.env.CLERK_WEBHOOK_SIGNING_SECRET;
+    const secret = (process.env.CLERK_WEBHOOK_SIGNING_SECRET || process.env.CLERK_WEBHOOK_SECRET);
     const rawPayload = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : JSON.stringify(req.body || {});
     verifyClerkSvixSignature({ payload: rawPayload, headers: req.headers, secret });
 

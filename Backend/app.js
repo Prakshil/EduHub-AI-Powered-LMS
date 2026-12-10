@@ -42,7 +42,7 @@ if (missingEnv.length > 0) {
   console.error('Check the env vars (Render: Dashboard ? Environment, or local: .env in Backend/).');
   process.exit(1);
 }
-if (isProd && !process.env.CLERK_WEBHOOK_SIGNING_SECRET) {
+if (isProd && !(process.env.CLERK_WEBHOOK_SIGNING_SECRET || process.env.CLERK_WEBHOOK_SECRET)) {
   logger.warn('config.webhook_secret_missing', { message: 'CLERK_WEBHOOK_SIGNING_SECRET not set; webhooks will be rejected until configured.' });
 }
 
