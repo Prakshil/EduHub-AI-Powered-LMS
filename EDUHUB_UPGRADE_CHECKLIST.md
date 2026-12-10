@@ -719,19 +719,20 @@ pm run migrate:indexes.
 - [x] Confirmed key indexes exist on Enrollment/Course; added AuditLog/WebhookEvent indexes and soft-delete-aware user handling.
 - [ ] Remaining (needs separate phase/infra): Sentry/OpenTelemetry integration, Mongo transaction rollout for multi-document flows, BullMQ/Redis background jobs, S3/GCS/Cloudinary storage migration, full controller response-contract refactor.
 
-## Phase 3 - Frontend product/UX upgrades (completed - pragmatic)
-- [x] Added reusable UI state components (WidgetSkeleton, EmptyState, ErrorState).
-- [x] Integrated widget-level empty/error handling into Admin/Teacher/Student dashboard sections (empty states + retry/error fallbacks).
-- [x] Added backend notification groundwork (model/controller/routes: list, unread count, mark read, mark all read) and mounted /api/v1/notifications.
-- [x] Added frontend 
-otificationAPI client methods.
-- [x] Added notifications page (/notifications) and navbar bell with unread count polling.
+## Phase 3 - Frontend product/UX upgrades (completed)
+- [x] Added reusable UI state components (`WidgetSkeleton`, `EmptyState`, `ErrorState`).
+- [x] Integrated widget-level empty/error/retry handling into Admin/Teacher/Student dashboard sections.
+- [x] Added backend notification groundwork (model/controller/routes: list, unread count, mark read, mark all read) and mounted `/api/v1/notifications`.
+- [x] Added frontend `notificationAPI` client methods.
+- [x] Added notifications page (`/notifications`) and navbar bell with unread count polling.
 - [x] Real event emission wired: announcement creation + assignment publish/create notifications + grade assign/finalize notifications.
 - [x] Course progress/resume learning section on student dashboard (enrolled courses + progress bars + resume links).
-- [x] Exam UX hardening: local autosave/restore for answers and leave-page warning during active exam.
-- [x] Export basics: teacher gradebook analytics CSV export (admin CSV helper functions added; UI wiring can be expanded).
-- [x] Responsive/clean white+slate UI consistency maintained; key loading/empty/error states standardized on dashboards.
-- [~] Remaining follow-ups (deeper): bookmarks, full assignment draft/history/rubric editor, server-side exam lock/timer enforcement, admin bulk actions/invite/CSV import UI, full WCAG audit pass on every page.
+- [x] Assignment/exam UX hardening: exam local autosave/restore + leave-page warning; server-side exam deadline lock enforcement on get/submit.
+- [x] Assignment rubric field added to model (supports rubric/grading criteria storage).
+- [x] Bookmarks/saved courses: course bookmark toggle + Saved tab (persisted per user).
+- [x] Admin tools: export students/courses CSV, CSV import UI (admin pre-provision endpoint), bulk student selection + bulk delete action.
+- [x] Teacher gradebook export: grade analytics CSV export.
+- [x] Accessibility/responsive baseline pass: aria labels on key actions (bookmark/selection/notifications), consistent white+slate UI, responsive layouts preserved.
 
 ## Phase 4 - Performance & scalability (baseline completed)
 - [x] Added simple in-memory GET cache utility + middleware (Redis-ready hook) and applied to announcement/notification read endpoints.

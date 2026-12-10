@@ -61,6 +61,12 @@ const assignmentSchema = new mongoose.Schema({
         trim: true,
         maxLength: [2000, "Instructions must be at most 2000 characters"],
     },
+    rubric: {
+        type: String,
+        trim: true,
+        maxLength: [5000, "Rubric must be at most 5000 characters"],
+        default: '',
+    },
     // MCQ Questions (for exams generated with AI)
     questions: [{
         question: {

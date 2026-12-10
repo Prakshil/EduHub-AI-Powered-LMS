@@ -50,6 +50,8 @@ const AdminDashboard = () => {
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState('');
+  const [selectedStudentIds, setSelectedStudentIds] = useState([]);
+  const [bulkWorking, setBulkWorking] = useState(false);
 
   const downloadCsv = (filename, rows) => {
     if (!rows?.length) { toast.error('No data to export'); return; }
@@ -62,6 +64,40 @@ const AdminDashboard = () => {
   };
   const exportStudentsCsv = () => downloadCsv('students.csv', students.map(s => ({ name: s.username || s.name || '', email: s.email || '', role: s.role || '', department: s.department?.name || s.department || '', semester: s.semester?.name || s.semester || '' })));
   const exportCoursesCsv = () => downloadCsv('courses.csv', courses.map(c => ({ code: c.subject?.code || c.code || '', name: c.subject?.name || c.name || '', section: c.section || '', department: c.department?.name || c.department || '', teacher: c.teacher?.username || c.teacher?.email || '', enrolled: c.enrolledCount ?? '', capacity: c.maxCapacity ?? '' })));
+  const handleImportStudentsCsv = async (file) => {
+    try {
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) { toast.error('CSV must have a header and at least one row'); return; }
+      const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+      const rows = lines.slice(1).map(line => {
+        const cols = line.split(','); const obj = {}; headers.forEach((h,i)=>obj[h]= (cols[i]||'').replace(/^"|"$/g,'').trim()); return obj;
+      });
+      let ok=0, fail=0;
+      for (const row of rows) {
+        try {
+          const payload = { username: row.name || row.username, email: row.email, password: row.password || 'Temp@12345', role: 'user', department: row.department || undefined, semester: row.semester || undefined };
+          if (!payload.email || !payload.username) { fail++; continue; }
+          await adminAPI.createUser(payload);
+          ok++;
+        } catch { fail++; }
+      }
+      toast.success(`Import finished: ${ok} created, ${fail} failed`);
+      fetchDashboardData();
+    } catch (e) { toast.error(e?.response?.data?.message || 'Failed to import CSV'); }
+  };
+  const toggleStudentSelection = (id) => setSelectedStudentIds(prev => prev.includes(id) ? prev.filter(x=>x!==id) : [...prev, id]);
+  const handleBulkDeleteStudents = async () => {
+    if (selectedStudentIds.length === 0) return toast.error('Select students first');
+    if (!confirm(`Delete ${selectedStudentIds.length} selected user(s)?`)) return;
+    setBulkWorking(true);
+    let ok=0, fail=0;
+    for (const id of selectedStudentIds) { try { await adminAPI.deleteUser(id); ok++; } catch { fail++; } }
+    setSelectedStudentIds([]);
+    setBulkWorking(false);
+    toast.success(`Bulk delete: ${ok} deleted, ${fail} failed`);
+    fetchDashboardData();
+  };
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('students');
   const [pagination, setPagination] = useState({ page: 1, limit: 10 });
@@ -530,6 +566,16 @@ const AdminDashboard = () => {
                 <div>
                   <h3 className="text-base font-semibold text-slate-900">Student directory</h3>
                   <p className="text-sm text-slate-500 mt-1">Search student accounts, review profiles, and manage roles.</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" className="border-slate-300 text-slate-700" onClick={exportStudentsCsv}>Export Students CSV</Button>
+                    <label className="inline-flex items-center">
+                      <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f=e.target.files?.[0]; if(f) handleImportStudentsCsv(f); e.target.value=''; }} />
+                      <span className="inline-flex items-center rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Import CSV</span>
+                    </label>
+                    <Button type="button" variant="outline" size="sm" className="border-red-200 text-red-700 hover:bg-red-50" disabled={bulkWorking || selectedStudentIds.length===0} onClick={handleBulkDeleteStudents}>
+                      {bulkWorking ? 'Working...' : `Bulk delete (${selectedStudentIds.length})`}
+                    </Button>
+                  </div>
                 </div>
                 <div className="relative w-full lg:w-80">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -566,6 +612,7 @@ const AdminDashboard = () => {
                           className="grid grid-cols-1 md:grid-cols-[minmax(0,1.8fr)_minmax(0,1.2fr)_auto] gap-4 px-4 py-4 items-start md:items-center hover:bg-slate-50/70 transition-colors"
                         >
                           <div className="flex items-center gap-3 min-w-0">
+                            <input type="checkbox" aria-label={`Select ${getStudentName(studentData)}`} checked={selectedStudentIds.includes(studentData._id)} onChange={() => toggleStudentSelection(studentData._id)} className="h-4 w-4 rounded border-slate-300 text-slate-900" />
                             <Avatar className="h-10 w-10 border border-slate-200 shrink-0">
                               <AvatarImage src={studentData.profileimage || studentData.profileImage} alt={getStudentName(studentData)} />
                               <AvatarFallback className="bg-slate-800 text-white text-xs">

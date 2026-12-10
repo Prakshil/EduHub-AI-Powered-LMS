@@ -457,6 +457,14 @@ export const getExam = async (req, res, next) => {
             throw new ApiError(403, 'This exam is not yet published');
         }
 
+        // Server-side exam lock: block new attempts after due date
+        if (exam.dueDate && new Date() > new Date(exam.dueDate)) {
+            const submitted = await ExamResult.findOne({ exam: examId, student: studentId, status: 'submitted' });
+            if (!submitted) {
+                return res.status(403).json({ success: false, statusCode: 403, message: 'Exam is locked. Deadline has passed.', data: { locked: true, dueDate: exam.dueDate }, errors: [] });
+            }
+        }
+
         const existingResult = await ExamResult.findOne({
             exam: examId,
             student: studentId,

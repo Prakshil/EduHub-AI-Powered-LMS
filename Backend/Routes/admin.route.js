@@ -5,6 +5,7 @@ import {
     deleteUser, 
     getDashboardStats,
     updateUserRole,
+  createUser,
     getAllStudents,
     getStudentById,
     deleteStudent
@@ -25,6 +26,7 @@ router.get('/audit-logs', validate({ query: auditLogsQuerySchema }), getAuditLog
 
 // User management routes
 router.get('/users', validate({ query: adminUsersQuerySchema }), getAllUsers);
+router.post('/users', createUser);
 router.get('/users/:id', validate({ params: adminUserIdParamSchema }), getUserById);
 router.delete('/users/:id', validate({ params: adminUserIdParamSchema }), deleteUser);
 router.patch('/users/:id/role', validate({ params: adminUserIdParamSchema, body: updateRoleSchema }), updateUserRole);

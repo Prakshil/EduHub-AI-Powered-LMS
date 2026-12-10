@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   BookOpen,
+  Bookmark,
   Search,
   Users,
   Clock,
@@ -41,6 +42,12 @@ const Courses = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSemester, setSelectedSemester] = useState('all');
   const [activeTab, setActiveTab] = useState(user?.role === 'user' ? 'available' : 'my-courses');
+  const bookmarkKey = user?._id ? `courseBookmarks:${user._id}` : 'courseBookmarks:guest';
+  const [bookmarks, setBookmarks] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(bookmarkKey) || '[]'); } catch { return []; }
+  });
+  useEffect(() => { localStorage.setItem(bookmarkKey, JSON.stringify(bookmarks)); }, [bookmarks, bookmarkKey]);
+  const toggleBookmark = (id) => setBookmarks((prev) => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
 
   useEffect(() => {
     fetchData();
@@ -86,7 +93,7 @@ const Courses = () => {
           }
         }
       } else {
-        const coursesRes = activeTab === 'my-courses' 
+        const coursesRes = tab === 'my-courses' 
           ? await courseAPI.getMyCourses()
           : await courseAPI.getAll(semesterFilter ? { semester: semesterFilter } : {});
         if (coursesRes.success) {
@@ -113,6 +120,7 @@ const Courses = () => {
   };
 
   const filteredCourses = courses.filter(course => {
+    if (activeTab === 'saved' && !bookmarks.includes(course._id)) return false;
     const searchLower = searchTerm.toLowerCase();
     return course.subject?.name?.toLowerCase().includes(searchLower) || 
            course.subject?.code?.toLowerCase().includes(searchLower);

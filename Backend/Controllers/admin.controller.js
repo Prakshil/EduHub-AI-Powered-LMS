@@ -1,6 +1,7 @@
 import User from '../Models/user.model.js';
 import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
+import AuditLog from '../Models/auditLog.model.js';
 import { recordAudit } from '../utils/audit.js';
 
 const buildUserQuery = ({ search = '', role = '', includeDeleted = false }) => {
@@ -198,5 +199,27 @@ export const deleteStudent = async (req, res, next) => {
       after: { id: student._id, isDeleted: true },
     });
     res.status(200).json(new ApiResponse(200, null, 'Student deleted successfully'));
+  } catch (error) { next(error); }
+};
+
+export const createUser = async (req, res, next) => {
+  try {
+    const { username, email, role = 'user', department, semester, phone } = req.body || {};
+    if (!username || !email) {
+      return res.status(400).json({ success: false, statusCode: 400, message: 'username and email are required', data: null, errors: [] });
+    }
+    const existing = await User.findOne({ $or: [{ email: String(email).toLowerCase().trim() }, { username: String(username).trim() }] });
+    if (existing) {
+      return res.status(409).json({ success: false, statusCode: 409, message: 'User with same email/username already exists', data: null, errors: [] });
+    }
+    const user = await User.create({
+      username: String(username).trim(),
+      email: String(email).toLowerCase().trim(),
+      role,
+      department: department || undefined,
+      phone: phone || undefined,
+    });
+    try { await AuditLog.create({ actor: req.user?._id, action: 'admin.user.create', targetType: 'User', targetId: user._id, metadata: { role } }); } catch {}
+    return res.status(201).json(new ApiResponse(201, { user }, 'User pre-provisioned'));
   } catch (error) { next(error); }
 };
