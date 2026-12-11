@@ -62,10 +62,15 @@ const configuredOrigins = (process.env.CORS_ALLOWED_ORIGINS || process.env.CORS_
   .map(normalizeOrigin)
   .filter(Boolean);
 const localhostOriginPattern = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+const vercelPreviewPattern = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i;
+const allowVercelPreviews = String(process.env.CORS_ALLOW_VERCEL_PREVIEWS || '').toLowerCase() === 'true'
+  || configuredOrigins.some((o) => vercelPreviewPattern.test(o));
 const isAllowedOrigin = (origin) => {
   const normalized = normalizeOrigin(origin);
   if (configuredOrigins.includes(normalized)) return true;
   if (!isProd && localhostOriginPattern.test(normalized)) return true;
+  // Allow Vercel preview/prod deployments when a Vercel frontend is configured (or explicitly enabled).
+  if (allowVercelPreviews && vercelPreviewPattern.test(normalized)) return true;
   return false;
 };
 
