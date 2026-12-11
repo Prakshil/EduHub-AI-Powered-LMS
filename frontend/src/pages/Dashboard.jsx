@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { enrollmentAPI, announcementAPI } from '@/services/api';
 import { BookOpen, Calendar as CalendarIcon, Clock, Plus, X, GraduationCap, Bell, User, Mail, Phone, MapPin } from 'lucide-react';
+import EmptyState from '@/components/ui-states/EmptyState';
 
 const Dashboard = () => {
   const { user } = useAuth();
