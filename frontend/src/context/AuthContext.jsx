@@ -62,7 +62,13 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     setUser(null);
-    await signOut({ redirectUrl: '/' });
+    setAuthError(null);
+    try {
+      await signOut();
+    } finally {
+      // Always land on the public home page after sign-out.
+      window.location.assign('/');
+    }
   };
 
   const updateUser = (userData) => {
