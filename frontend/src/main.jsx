@@ -4,7 +4,10 @@ import { ClerkProvider } from '@clerk/react'
 import './index.css'
 import App from './App.jsx'
 
-const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+const PUBLISHABLE_KEY =
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY ||
+  import.meta.env.CLERK_PUBLISHABLE_KEY ||
+  import.meta.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 const rootEl = document.getElementById('root')
 const root = createRoot(rootEl)
 
@@ -14,7 +17,7 @@ function Fatal({ title, detail }) {
       <h1 style={{fontSize:22,marginBottom:10}}>{title}</h1>
       <p style={{marginBottom:12,color:'#475569'}}>The frontend loaded but could not start. Check Vercel env vars and redeploy.</p>
       {detail ? <pre style={{whiteSpace:'pre-wrap',background:'#fef2f2',border:'1px solid #fecaca',color:'#991b1b',padding:12,borderRadius:8,fontSize:12}}>{detail}</pre> : null}
-      <p style={{marginTop:12,fontSize:13,color:'#475569'}}>Required Vercel env vars: <code>VITE_CLERK_PUBLISHABLE_KEY</code>, <code>VITE_API_BASE_URL</code></p>
+      <p style={{marginTop:12,fontSize:13,color:'#475569'}}>Required Vercel env vars: <code>VITE_CLERK_PUBLISHABLE_KEY</code> (or <code>CLERK_PUBLISHABLE_KEY</code>), <code>VITE_API_BASE_URL</code></p>
       <button onClick={() => window.location.reload()} style={{marginTop:14,padding:'8px 14px',background:'#0f172a',color:'#fff',border:'none',borderRadius:8,cursor:'pointer'}}>Reload</button>
     </div>
   )
@@ -38,7 +41,7 @@ window.addEventListener('unhandledrejection', (e) => {
 
 try {
   if (!PUBLISHABLE_KEY) {
-    root.render(<Fatal title="Missing Clerk configuration" detail="VITE_CLERK_PUBLISHABLE_KEY is missing in the frontend build. Set it in Vercel Environment Variables and redeploy (rebuild required)." />)
+    root.render(<Fatal title="Missing Clerk configuration" detail="Clerk publishable key is missing in the frontend build. Set VITE_CLERK_PUBLISHABLE_KEY (recommended) or CLERK_PUBLISHABLE_KEY in Vercel Environment Variables and redeploy (rebuild required)." />)
   } else {
     root.render(
       <StrictMode>
