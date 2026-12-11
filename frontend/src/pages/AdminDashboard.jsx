@@ -64,15 +64,56 @@ const AdminDashboard = () => {
   };
   const exportStudentsCsv = () => downloadCsv('students.csv', students.map(s => ({ name: s.username || s.name || '', email: s.email || '', role: s.role || '', department: s.department?.name || s.department || '', semester: s.semester?.name || s.semester || '' })));
   const exportCoursesCsv = () => downloadCsv('courses.csv', courses.map(c => ({ code: c.subject?.code || c.code || '', name: c.subject?.name || c.name || '', section: c.section || '', department: c.department?.name || c.department || '', teacher: c.teacher?.username || c.teacher?.email || '', enrolled: c.enrolledCount ?? '', capacity: c.maxCapacity ?? '' })));
+  const parseCsvLine = (line) => {
+    const out = []; let cur = ''; let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+        else inQuotes = !inQuotes;
+      } else if (ch === ',' && !inQuotes) { out.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out.map(v => v.trim());
+  };
+  const parseCsvFile = async (file) => {
+    const text = (await file.text()).replace(/^\uFEFF/, '');
+    const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    if (lines.length < 2) throw new Error('CSV must have a header and at least one row');
+    const headers = parseCsvLine(lines[0]).map(h => h.trim().toLowerCase());
+    return lines.slice(1).map(line => {
+      const cols = parseCsvLine(line);
+      const obj = {};
+      headers.forEach((h, i) => { obj[h] = (cols[i] || '').trim(); });
+      return obj;
+    });
+  };
+
+  const downloadSampleCsv = (filename, headers, exampleRow) => {
+    const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const csv = [headers.join(','), headers.map(h => esc(exampleRow[h] ?? '')).join(',')].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+  };
+
+  const downloadStudentsSampleCsv = () => downloadSampleCsv('students-sample.csv',
+    ['name','email','password','department','semester'],
+    { name: 'Jane Student', email: 'jane.student@example.com', password: 'Temp@12345', department: 'Computer Science', semester: 'Semester 1' }
+  );
+  const downloadTeachersSampleCsv = () => downloadSampleCsv('teachers-sample.csv',
+    ['name','email','password','department','designation','specialization'],
+    { name: 'John Teacher', email: 'john.teacher@example.com', password: 'Temp@12345', department: 'Computer Science', designation: 'Assistant Professor', specialization: 'AI, Data Science' }
+  );
+  const downloadCoursesSampleCsv = () => downloadSampleCsv('courses-sample.csv',
+    ['subjectCode','teacherEmail','semester','section','maxCapacity','department'],
+    { subjectCode: 'CS101', teacherEmail: 'john.teacher@example.com', semester: 'Semester 1', section: 'A', maxCapacity: '60', department: 'Computer Science' }
+  );
+
   const handleImportStudentsCsv = async (file) => {
     try {
-      const text = await file.text();
-      const lines = text.split(/\r?\n/).filter(Boolean);
-      if (lines.length < 2) { toast.error('CSV must have a header and at least one row'); return; }
-      const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-      const rows = lines.slice(1).map(line => {
-        const cols = line.split(','); const obj = {}; headers.forEach((h,i)=>obj[h]= (cols[i]||'').replace(/^"|"$/g,'').trim()); return obj;
-      });
+      const rows = await parseCsvFile(file);
       let ok=0, fail=0;
       for (const row of rows) {
         try {
@@ -82,9 +123,66 @@ const AdminDashboard = () => {
           ok++;
         } catch { fail++; }
       }
-      toast.success(`Import finished: ${ok} created, ${fail} failed`);
+      toast.success(`Student import finished: ${ok} created, ${fail} failed`);
       fetchDashboardData();
-    } catch (e) { toast.error(e?.response?.data?.message || 'Failed to import CSV'); }
+    } catch (e) { toast.error(e?.message || e?.response?.data?.message || 'Failed to import CSV'); }
+  };
+
+  const handleImportTeachersCsv = async (file) => {
+    try {
+      const rows = await parseCsvFile(file);
+      let ok=0, fail=0;
+      for (const row of rows) {
+        try {
+          const username = row.name || row.username;
+          const email = row.email;
+          if (!username || !email) { fail++; continue; }
+          const payload = { username, email, password: row.password || 'Temp@12345', role: 'teacher' };
+          const res = await adminAPI.createUser(payload);
+          const created = res?.data?.user || res?.data;
+          const dept = row.department || '';
+          const designation = row.designation || '';
+          const specialization = row.specialization ? row.specialization.split('|').map(s=>s.trim()).filter(Boolean) : [];
+          if (created?._id && (dept || designation || specialization.length)) {
+            await userAPI.updateUser(created._id, { teacherProfile: JSON.stringify({ department: dept, designation, specialization }) });
+          }
+          ok++;
+        } catch { fail++; }
+      }
+      toast.success(`Teacher import finished: ${ok} created, ${fail} failed`);
+      fetchDashboardData();
+    } catch (e) { toast.error(e?.message || e?.response?.data?.message || 'Failed to import CSV'); }
+  };
+
+  const handleImportCoursesCsv = async (file) => {
+    try {
+      const rows = await parseCsvFile(file);
+      let ok=0, fail=0;
+      for (const row of rows) {
+        try {
+          const subjectCode = (row.subjectcode || row.code || '').toLowerCase();
+          const teacherEmail = (row.teacheremail || row.teacher || '').toLowerCase();
+          const semesterName = (row.semester || '').toLowerCase();
+          const deptName = (row.department || '').toLowerCase();
+          const subject = subjects.find(s => (s.code || '').toLowerCase() === subjectCode || (s.name || '').toLowerCase() === subjectCode);
+          const teacher = teachers.find(t => (t.email || '').toLowerCase() === teacherEmail || (t.username || '').toLowerCase() === teacherEmail);
+          const semester = semesters.find(sm => (sm.name || '').toLowerCase() === semesterName);
+          const department = departments.find(d => (d.name || '').toLowerCase() === deptName || (d.code || '').toLowerCase() === deptName);
+          if (!subject || !teacher || !semester || !department) { fail++; continue; }
+          await courseAPI.createCourse({
+            subject: subject._id,
+            teacher: teacher._id,
+            semester: semester._id,
+            department: department._id,
+            section: row.section || 'A',
+            maxCapacity: Number(row.maxcapacity || row.capacity || 60),
+          });
+          ok++;
+        } catch { fail++; }
+      }
+      toast.success(`Course import finished: ${ok} created, ${fail} failed`);
+      fetchDashboardData();
+    } catch (e) { toast.error(e?.message || e?.response?.data?.message || 'Failed to import CSV'); }
   };
   const toggleStudentSelection = (id) => setSelectedStudentIds(prev => prev.includes(id) ? prev.filter(x=>x!==id) : [...prev, id]);
   const handleBulkDeleteStudents = async () => {
@@ -567,6 +665,7 @@ const AdminDashboard = () => {
                   <h3 className="text-base font-semibold text-slate-900">Student directory</h3>
                   <p className="text-sm text-slate-500 mt-1">Search student accounts, review profiles, and manage roles.</p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" className="border-slate-300 text-slate-700" onClick={downloadStudentsSampleCsv}>Download sample CSV</Button>
                     <Button type="button" variant="outline" size="sm" className="border-slate-300 text-slate-700" onClick={exportStudentsCsv}>Export Students CSV</Button>
                     <label className="inline-flex items-center">
                       <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f=e.target.files?.[0]; if(f) handleImportStudentsCsv(f); e.target.value=''; }} />
@@ -721,6 +820,15 @@ const AdminDashboard = () => {
                 <div>
                   <h3 className="text-base font-semibold text-slate-900">Course management</h3>
                   <p className="text-sm text-slate-500 mt-1">Create courses, assign teachers/students, and monitor enrollments.</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" className="border-slate-300 text-slate-700" onClick={downloadCoursesSampleCsv}>Download sample CSV</Button>
+                    <Button type="button" variant="outline" size="sm" className="border-slate-300 text-slate-700" onClick={exportCoursesCsv}>Export Courses CSV</Button>
+                    <label className="inline-flex items-center">
+                      <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f=e.target.files?.[0]; if(f) handleImportCoursesCsv(f); e.target.value=''; }} />
+                      <span className="inline-flex items-center rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Import CSV</span>
+                    </label>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-2">Course import matches by subject code, teacher email, semester name, and department name.</p>
                 </div>
                 <div className="w-full lg:w-56">
                   <Select value={selectedCourseSemester} onValueChange={setSelectedCourseSemester}>
@@ -817,6 +925,13 @@ const AdminDashboard = () => {
                 <div>
                   <h3 className="text-base font-semibold text-slate-900">Teacher directory</h3>
                   <p className="text-sm text-slate-500 mt-1">Review teacher profiles, departments, and course assignments.</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" className="border-slate-300 text-slate-700" onClick={downloadTeachersSampleCsv}>Download sample CSV</Button>
+                    <label className="inline-flex items-center">
+                      <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f=e.target.files?.[0]; if(f) handleImportTeachersCsv(f); e.target.value=''; }} />
+                      <span className="inline-flex items-center rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">Import CSV</span>
+                    </label>
+                  </div>
                 </div>
                 <div className="relative w-full lg:w-80">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
