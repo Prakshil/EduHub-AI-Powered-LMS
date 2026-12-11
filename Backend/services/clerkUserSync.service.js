@@ -56,6 +56,7 @@ export const upsertLocalUserFromClerk = async (clerkUserLike, { source = 'clerk'
       role: 'user',
       profileimage: shaped.imageUrl || 'https://imgs.search.brave.com/FWHa9QRttw1JSSHVgTxnaCCKeCisCTYKWv3idxlo3AI/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93d3cu/c3ZncmVwby5jb20v/c2hvdy8zMzU0NTUv/cHJvZmlsZS1kZWZh/dWx0LnN2Zw',
       skills: [],
+      profileCompleted: false,
       isDeleted: false,
       lastSyncedAt: new Date(),
       syncSource: source,

@@ -281,7 +281,7 @@ const RoleNavbar = () => {
                     </Avatar>
                     <div className="text-left">
                       <p className="text-sm font-medium text-slate-900">{user?.username}</p>
-                      <Badge className={`text-xs py-0 px-2 ${getRoleBadgeColor()}`}>
+                      <Badge variant="outline" className={`text-xs py-0 px-2 ${getRoleBadgeColor()}`}>
                         {getRoleDisplayName(user?.role)}
                       </Badge>
                     </div>
@@ -379,7 +379,7 @@ const RoleNavbar = () => {
                     </Avatar>
                     <div>
                       <p className="font-medium text-slate-900">{user?.username}</p>
-                      <Badge className={`text-xs ${getRoleBadgeColor()}`}>
+                      <Badge variant="outline" className={`text-xs ${getRoleBadgeColor()}`}>
                         {getRoleDisplayName(user?.role)}
                       </Badge>
                     </div>

@@ -325,4 +325,53 @@ const getMe = async (req, res) => {
         return res.status(500).json(new ApiError(500, "Failed to fetch current user", [error.message]));
     }
 };
-export { signUp, login, singleUser, updateUser, deleteUser, getMe };
+
+const completeMyProfile = async (req, res) => {
+    try {
+        if (!req.user) return res.status(401).json(new ApiError(401, "Unauthorized"));
+        const { username, phone, dob, age, gender, address, skills, bio, studentProfile, teacherProfile } = req.body || {};
+        const normalizedGender = typeof gender === 'string' ? gender.trim().toLowerCase() : gender;
+        const skillList = parseSkillsInput(skills);
+        const missing = [];
+        if (!String(username || req.user.username || '').trim()) missing.push('username');
+        if (!phone && !req.user.phone) missing.push('phone');
+        if (!dob && !req.user.dob) missing.push('date of birth');
+        if (!normalizedGender && !req.user.gender) missing.push('gender');
+        if (!String(address || req.user.address || '').trim()) missing.push('address');
+        if (skillList.length === 0 && (!Array.isArray(req.user.skills) || req.user.skills.length === 0)) missing.push('skills');
+        if (missing.length) return res.status(400).json(new ApiError(400, `Please complete required fields: ${missing.join(', ')}`, missing));
+
+        let profileImg = req.user.profileimage;
+        if (req.file?.path) {
+            try {
+                const uploadRes = await uploadOnCloudinary(req.file.path);
+                if (uploadRes?.secure_url) profileImg = uploadRes.secure_url;
+            } finally {
+                try { if (req.file?.path) fs.unlinkSync(req.file.path); } catch {}
+            }
+        }
+
+        const updates = {
+            username: String(username || req.user.username).trim(),
+            phone: phone ? String(phone) : req.user.phone,
+            dob: dob || req.user.dob,
+            age: age ?? req.user.age,
+            gender: normalizedGender || req.user.gender,
+            address: String(address || req.user.address || '').trim(),
+            skills: skillList.length ? skillList : req.user.skills,
+            profileimage: profileImg,
+            profileCompleted: true,
+            profileCompletedAt: new Date(),
+        };
+        if (bio !== undefined) updates.bio = bio;
+        if (studentProfile && typeof studentProfile === 'object') updates.studentProfile = { ...(req.user.studentProfile?.toObject?.() || req.user.studentProfile || {}), ...studentProfile };
+        if (teacherProfile && typeof teacherProfile === 'object') updates.teacherProfile = { ...(req.user.teacherProfile?.toObject?.() || req.user.teacherProfile || {}), ...teacherProfile };
+
+        const user = await User.findByIdAndUpdate(req.user._id, { $set: updates }, { new: true, runValidators: true }).select('-password');
+        return res.status(200).json(new ApiResponse(200, user, "Profile completed successfully"));
+    } catch (error) {
+        return res.status(500).json(new ApiError(500, "Failed to complete profile", [error.message]));
+    }
+};
+
+export { signUp, login, singleUser, updateUser, deleteUser, getMe, completeMyProfile };

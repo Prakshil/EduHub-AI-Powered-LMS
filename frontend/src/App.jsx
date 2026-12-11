@@ -49,6 +49,7 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const TeacherDashboard = lazy(() => import('./pages/TeacherDashboard'))
 const ExamGenerator = lazy(() => import('./components/ExamGenerator'))
 const UserProfile = lazy(() => import('./pages/UserProfile'))
+const CompleteProfile = lazy(() => import('./pages/CompleteProfile'))
 const Courses = lazy(() => import('./pages/Courses'))
 const CourseDetail = lazy(() => import('./pages/CourseDetail'))
 const Assignments = lazy(() => import('./pages/Assignments'))
@@ -115,6 +116,8 @@ function RoleRedirect() {
     );
   }
 
+  if (user.profileCompleted === false) return <Navigate to="/complete-profile" replace />;
+
   if (user.role === 'admin') return <Navigate to="/admin" replace />;
   if (user.role === 'teacher') return <Navigate to="/teacher" replace />;
   return <Navigate to="/dashboard" replace />;
@@ -160,6 +163,7 @@ function App() {
 
             {/* Role-aware post-login redirect */}
             <Route path="/home" element={<RoleRedirect />} />
+            <Route path="/complete-profile" element={<ProtectedRoute allowIncomplete><CompleteProfile /></ProtectedRoute>} />
 
             {/* Student */}
             <Route path="/dashboard" element={<ProtectedRoute roles={['user']}><Dashboard /></ProtectedRoute>} />

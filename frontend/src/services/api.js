@@ -65,6 +65,25 @@ export const userAPI = {
     return response.data;
   },
 
+  completeProfile: async (userData) => {
+    const formData = new FormData();
+    Object.keys(userData || {}).forEach((key) => {
+      const value = userData[key];
+      if (value === undefined || value === null || value === '') return;
+      if (key === 'skills') {
+        formData.append(key, Array.isArray(value) ? JSON.stringify(value) : value);
+      } else if (key === 'profileimage' && value instanceof File) {
+        formData.append(key, value);
+      } else if (typeof value === 'object' && !(value instanceof File)) {
+        formData.append(key, JSON.stringify(value));
+      } else {
+        formData.append(key, value);
+      }
+    });
+    const response = await api.put('/auth/complete-profile', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+    return response.data;
+  },
+
   updateUser: async (id, userData) => {
     const formData = new FormData();
     Object.keys(userData).forEach(key => {

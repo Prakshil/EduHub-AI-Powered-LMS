@@ -2,7 +2,7 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 
-const ProtectedRoute = ({ children, roles }) => {
+const ProtectedRoute = ({ children, roles, allowIncomplete = false }) => {
   const { user, loading, isSignedIn, authError, refreshUser, logout } = useAuth();
   const location = useLocation();
 
@@ -44,6 +44,10 @@ const ProtectedRoute = ({ children, roles }) => {
         </div>
       </div>
     );
+  }
+
+  if (!allowIncomplete && user.profileCompleted === false && location.pathname !== '/complete-profile') {
+    return <Navigate to="/complete-profile" replace />;
   }
 
   if (roles && roles.length > 0 && !roles.includes(user.role)) {

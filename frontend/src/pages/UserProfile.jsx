@@ -6,19 +6,22 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Separator } from '@/components/ui/separator';
 import { userAPI, enrollmentAPI, gradeAPI } from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
 import { normalizeSkills } from '@/utils/skillUtils';
 import {
   ArrowLeft,
   GraduationCap,
-  BookOpen,
   Mail,
   Phone,
   MapPin,
   User,
   Award,
+  Pencil,
+  Calendar,
+  BookOpen,
+  Briefcase,
+  Hash,
 } from 'lucide-react';
 
 const UserProfile = () => {
@@ -31,9 +34,7 @@ const UserProfile = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    fetchProfile();
-  }, [id]);
+  useEffect(() => { fetchProfile(); }, [id]);
 
   const fetchProfile = async () => {
     try {
@@ -42,28 +43,17 @@ const UserProfile = () => {
       const response = await userAPI.getUser(id);
       if (response.success) {
         setProfile(response.data);
-
         if (response.data.role === 'user') {
           if (user?._id === response.data._id) {
             const enrollRes = await enrollmentAPI.getMyEnrollments();
-            if (enrollRes.success) {
-              setEnrollments(enrollRes.data);
-            }
-
-            // Fetch student grades
+            if (enrollRes.success) setEnrollments(enrollRes.data || []);
             try {
               const gradesRes = await gradeAPI.getStudentGrades();
-              if (gradesRes.success) {
-                setGrades(gradesRes.data || []);
-              }
-            } catch (err) {
-              console.log('No grades available yet');
-            }
+              if (gradesRes.success) setGrades(gradesRes.data || []);
+            } catch { /* no grades */ }
           } else if (user?.role === 'teacher' || user?.role === 'admin') {
             const enrollRes = await enrollmentAPI.getStudentEnrollments(id);
-            if (enrollRes.success) {
-              setEnrollments(enrollRes.data);
-            }
+            if (enrollRes.success) setEnrollments(enrollRes.data || []);
           } else {
             setEnrollments([]);
           }
@@ -80,17 +70,19 @@ const UserProfile = () => {
     }
   };
 
-  const getInitials = (name) =>
-    name ? name.split(' ').map((n) => n[0]).join('').toUpperCase() : 'U';
+  const getInitials = (name) => name ? name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2) : 'U';
+  const formatDate = (d) => {
+    if (!d) return 'Not provided';
+    const dt = new Date(d);
+    if (Number.isNaN(dt.getTime())) return 'Not provided';
+    return dt.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  };
 
-  const getRoleBadge = (role) => {
+  const roleLabel = (role) => {
     switch (role) {
-      case 'admin':
-        return 'bg-purple-100 text-purple-700 border-purple-200';
-      case 'teacher':
-        return 'bg-blue-100 text-blue-700 border-blue-200';
-      default:
-        return 'bg-green-100 text-green-700 border-green-200';
+      case 'admin': return 'Admin';
+      case 'teacher': return 'Teacher';
+      default: return 'Student';
     }
   };
 
@@ -100,7 +92,7 @@ const UserProfile = () => {
     return (
       <Layout>
         <div className="min-h-[70vh] flex items-center justify-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-indigo-500" />
+          <div className="h-10 w-10 rounded-full border-2 border-slate-200 border-t-slate-800 animate-spin" />
         </div>
       </Layout>
     );
@@ -110,11 +102,9 @@ const UserProfile = () => {
     return (
       <Layout>
         <div className="max-w-4xl mx-auto px-4 py-12">
-          <Card className="p-8 text-center border border-red-200 bg-red-50 text-red-700">
-            <p>{error || 'Profile not found.'}</p>
-            <Button className="mt-4" onClick={() => navigate(-1)}>
-              Go Back
-            </Button>
+          <Card className="p-8 text-center border border-red-200 bg-red-50">
+            <p className="text-red-700">{error || 'Profile not found.'}</p>
+            <Button className="mt-4 bg-slate-900 hover:bg-slate-800 text-white" onClick={() => navigate(-1)}>Go Back</Button>
           </Card>
         </div>
       </Layout>
@@ -123,138 +113,218 @@ const UserProfile = () => {
 
   const isStudent = profile.role === 'user';
   const isTeacher = profile.role === 'teacher';
+  const isOwnProfile = user?._id === profile._id;
   const cgpaValue = profile.studentProfile?.cgpa;
+
+  const infoItems = [
+    { icon: Mail, label: 'Email', value: profile.email || 'Not provided' },
+    { icon: Phone, label: 'Phone', value: profile.phone || 'Not provided' },
+    { icon: User, label: 'Gender', value: profile.gender ? String(profile.gender).charAt(0).toUpperCase() + String(profile.gender).slice(1) : 'Not provided' },
+    { icon: Calendar, label: 'Date of birth', value: formatDate(profile.dob) },
+    { icon: MapPin, label: 'Address', value: profile.address || 'Not provided' },
+  ];
 
   return (
     <Layout>
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
-        <div className="flex items-center justify-between">
-          <Button variant="ghost" onClick={() => navigate(-1)} className="text-gray-600">
+        <div className="flex items-center justify-between gap-4">
+          <Button variant="ghost" onClick={() => navigate(-1)} className="text-slate-600 hover:text-slate-900 hover:bg-slate-100">
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back
           </Button>
+          {isOwnProfile && (
+            <Button onClick={() => navigate('/profile/edit')} className="bg-slate-900 hover:bg-slate-800 text-white">
+              <Pencil className="h-4 w-4 mr-2" />
+              Edit profile
+            </Button>
+          )}
         </div>
 
-        <Card className="bg-white/80 backdrop-blur-sm border border-gray-200 p-6">
-          <div className="flex flex-col md:flex-row gap-6 items-start md:items-center">
-            <Avatar className="h-24 w-24 border-2 border-indigo-200">
-              <AvatarImage src={profile.profileimage || profile.profileImage} />
-              <AvatarFallback className="bg-slate-800 text-white text-2xl">
-                {getInitials(profile.username)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1 space-y-2">
-              <div className="flex items-center gap-3 flex-wrap">
-                <h1 className="text-3xl font-bold text-gray-800">{profile.username}</h1>
-                <Badge className={getRoleBadge(profile.role)}>{profile.role}</Badge>
-              </div>
-              <p className="text-gray-500">{profile.email}</p>
-              <div className="flex flex-wrap gap-4 text-sm text-gray-600">
-                {profile.phone && (
-                  <span className="flex items-center gap-2">
-                    <Phone className="h-4 w-4" />
-                    {profile.phone}
-                  </span>
-                )}
-                {profile.address && (
-                  <span className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4" />
-                    {profile.address}
-                  </span>
-                )}
-              </div>
-              {skillList.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {skillList.map((skill, idx) => (
-                    <Badge key={idx} className="bg-indigo-50 text-indigo-700 border-indigo-200">
-                      {skill}
+        <Card className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="h-24 bg-slate-900" />
+          <div className="px-6 pb-6">
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 -mt-10">
+              <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+                <Avatar className="h-24 w-24 border-4 border-white shadow-sm bg-white">
+                  <AvatarImage src={profile.profileimage || profile.profileImage} alt={profile.username} />
+                  <AvatarFallback className="bg-slate-800 text-white text-2xl">
+                    {getInitials(profile.username)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="pb-1">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <h1 className="text-2xl font-bold text-slate-900">{profile.username}</h1>
+                    <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-100 hover:text-slate-700">
+                      {roleLabel(profile.role)}
                     </Badge>
-                  ))}
+                  </div>
+                  <p className="text-slate-500 mt-1">{profile.email}</p>
+                  {profile.bio && <p className="text-sm text-slate-600 mt-2 max-w-2xl">{profile.bio}</p>}
                 </div>
-              )}
+              </div>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Role</p>
+                <p className="text-sm font-semibold text-slate-900 mt-1">{roleLabel(profile.role)}</p>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Skills</p>
+                <p className="text-sm font-semibold text-slate-900 mt-1">{skillList.length} listed</p>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{isStudent ? 'Enrollments' : isTeacher ? 'Department' : 'Status'}</p>
+                <p className="text-sm font-semibold text-slate-900 mt-1">
+                  {isStudent ? enrollments.length : isTeacher ? (profile.teacherProfile?.department || 'Not set') : 'Active'}
+                </p>
+              </div>
             </div>
           </div>
         </Card>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card className="p-6 border border-gray-200 bg-white/80">
-            <h2 className="text-lg font-semibold text-gray-800 mb-4">General Information</h2>
-            <div className="space-y-3 text-sm text-gray-600">
-              <div className="flex items-center gap-3">
-                <Mail className="h-4 w-4 text-gray-400" />
-                <span>{profile.email}</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <Phone className="h-4 w-4 text-gray-400" />
-                <span>{profile.phone || 'Not provided'}</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <User className="h-4 w-4 text-gray-400" />
-                <span className="capitalize">{profile.gender || 'Not specified'}</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <MapPin className="h-4 w-4 text-gray-400" />
-                <span>{profile.address || 'Not provided'}</span>
-              </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card className="p-6 border border-slate-200 bg-white rounded-xl">
+            <h2 className="text-base font-semibold text-slate-900 mb-4">General information</h2>
+            <div className="space-y-4">
+              {infoItems.map((item) => (
+                <div key={item.label} className="flex items-start gap-3">
+                  <div className="mt-0.5 h-8 w-8 rounded-md bg-slate-100 flex items-center justify-center flex-shrink-0">
+                    <item.icon className="h-4 w-4 text-slate-600" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-slate-500">{item.label}</p>
+                    <p className="text-sm text-slate-800 break-words">{item.value}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </Card>
 
-          <Card className="p-6 border border-gray-200 bg-white/80">
-            <h2 className="text-lg font-semibold text-gray-800 mb-4">
-              {isTeacher ? 'Teaching Details' : 'Academic Details'}
+          <Card className="p-6 border border-slate-200 bg-white rounded-xl">
+            <h2 className="text-base font-semibold text-slate-900 mb-4">
+              {isTeacher ? 'Teaching details' : isStudent ? 'Academic details' : 'Account details'}
             </h2>
             {isTeacher ? (
-              <div className="space-y-3 text-sm text-gray-600">
-                <p><span className="font-medium">Department:</span> {profile.teacherProfile?.department || 'N/A'}</p>
-                <p><span className="font-medium">Designation:</span> {profile.teacherProfile?.designation || 'N/A'}</p>
-                <p><span className="font-medium">Specialization:</span> {(profile.teacherProfile?.specialization || []).join(', ') || 'N/A'}</p>
-                <p><span className="font-medium">Office Hours:</span> {profile.teacherProfile?.officeHours || 'N/A'}</p>
+              <div className="space-y-4">
+                {[
+                  { icon: Briefcase, label: 'Department', value: profile.teacherProfile?.department || 'Not provided' },
+                  { icon: User, label: 'Designation', value: profile.teacherProfile?.designation || 'Not provided' },
+                  { icon: BookOpen, label: 'Specialization', value: (profile.teacherProfile?.specialization || []).join(', ') || 'Not provided' },
+                  { icon: Calendar, label: 'Office hours', value: profile.teacherProfile?.officeHours || 'Not provided' },
+                ].map((item) => (
+                  <div key={item.label} className="flex items-start gap-3">
+                    <div className="mt-0.5 h-8 w-8 rounded-md bg-slate-100 flex items-center justify-center flex-shrink-0">
+                      <item.icon className="h-4 w-4 text-slate-600" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-slate-500">{item.label}</p>
+                      <p className="text-sm text-slate-800">{item.value}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : isStudent ? (
+              <div className="space-y-4">
+                {[
+                  { icon: BookOpen, label: 'Program', value: profile.studentProfile?.program || 'Not provided' },
+                  { icon: GraduationCap, label: 'Current semester', value: profile.studentProfile?.currentSemester ? `Semester ${profile.studentProfile.currentSemester}` : 'Not provided' },
+                  { icon: Award, label: 'CGPA', value: typeof cgpaValue === 'number' ? cgpaValue.toFixed(2) : (cgpaValue || 'Not provided') },
+                  { icon: Hash, label: 'Total credits', value: profile.studentProfile?.totalCredits ?? 'Not provided' },
+                ].map((item) => (
+                  <div key={item.label} className="flex items-start gap-3">
+                    <div className="mt-0.5 h-8 w-8 rounded-md bg-slate-100 flex items-center justify-center flex-shrink-0">
+                      <item.icon className="h-4 w-4 text-slate-600" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-slate-500">{item.label}</p>
+                      <p className="text-sm text-slate-800">{item.value}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : (
-              <div className="space-y-3 text-sm text-gray-600">
-                <p><span className="font-medium">Program:</span> {profile.studentProfile?.program || 'N/A'}</p>
-                <p><span className="font-medium">Semester:</span> {profile.studentProfile?.currentSemester || 'N/A'}</p>
-                <p><span className="font-medium">CGPA:</span> {typeof cgpaValue === 'number' ? cgpaValue.toFixed(2) : cgpaValue || 'N/A'}</p>
-                <p><span className="font-medium">Total Credits:</span> {profile.studentProfile?.totalCredits || 'N/A'}</p>
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 h-8 w-8 rounded-md bg-slate-100 flex items-center justify-center flex-shrink-0">
+                    <User className="h-4 w-4 text-slate-600" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium text-slate-500">Account type</p>
+                    <p className="text-sm text-slate-800">Administrator</p>
+                  </div>
+                </div>
+                <p className="text-sm text-slate-500">Administrative account details are managed by the platform.</p>
               </div>
             )}
           </Card>
         </div>
 
+        <Card className="p-6 border border-slate-200 bg-white rounded-xl">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Skills</h2>
+              <p className="text-sm text-slate-500">Skills and interests added to this profile.</p>
+            </div>
+            <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">{skillList.length}</span>
+          </div>
+          {skillList.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {skillList.map((skill, idx) => (
+                <Badge key={idx} variant="outline" className="bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:text-slate-700 px-3 py-1">
+                  {skill}
+                </Badge>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center">
+              <p className="text-sm text-slate-600">No skills added yet.</p>
+              {isOwnProfile && (
+                <Button variant="outline" onClick={() => navigate('/profile/edit')} className="mt-3 border-slate-200 text-slate-700 hover:bg-slate-100">
+                  Add skills
+                </Button>
+              )}
+            </div>
+          )}
+        </Card>
+
         {isStudent && (
-          <Card className="p-6 border border-gray-200 bg-white/80">
+          <Card className="p-6 border border-slate-200 bg-white rounded-xl">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-800">Course Enrollments</h2>
-              <Badge className="bg-gray-100 text-gray-700 border-gray-200">
-                {enrollments.length} courses
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">Course enrollments</h2>
+                <p className="text-sm text-slate-500">Courses this student is enrolled in.</p>
+              </div>
+              <Badge variant="outline" className="bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-700">
+                {enrollments.length} {enrollments.length === 1 ? 'course' : 'courses'}
               </Badge>
             </div>
             {enrollments.length === 0 ? (
-              <p className="text-gray-500 text-sm">No enrollments found for this student.</p>
+              <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center">
+                <p className="text-sm text-slate-600">No enrollments found for this student.</p>
+              </div>
             ) : (
               <div className="space-y-3">
                 {enrollments.map((enrollment) => (
                   <motion.div
                     key={enrollment._id}
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="p-4 border border-gray-200 rounded-lg bg-white flex flex-col md:flex-row md:items-center md:justify-between gap-3"
+                    className="p-4 border border-slate-200 rounded-lg bg-white flex flex-col md:flex-row md:items-center md:justify-between gap-3"
                   >
                     <div>
-                      <p className="text-gray-800 font-semibold">
-                        {enrollment.course?.subject?.name}
-                      </p>
-                      <p className="text-sm text-gray-500">
-                        {enrollment.course?.subject?.code} • {enrollment.semester?.name}
+                      <p className="text-slate-900 font-medium">{enrollment.course?.subject?.name || 'Course'}</p>
+                      <p className="text-sm text-slate-500">
+                        {enrollment.course?.subject?.code || '—'} {enrollment.semester?.name ? `· ${enrollment.semester.name}` : ''}
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
-                      <span className="flex items-center gap-1">
-                        <GraduationCap className="h-4 w-4" />
-                        {enrollment.course?.teacher?.username}
+                    <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+                      <span className="flex items-center gap-1.5">
+                        <GraduationCap className="h-4 w-4 text-slate-400" />
+                        {enrollment.course?.teacher?.username || 'Instructor TBA'}
                       </span>
-                      <Badge variant="outline" className="capitalize">
-                        {enrollment.status}
+                      <Badge variant="outline" className="capitalize bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-700">
+                        {enrollment.status || 'enrolled'}
                       </Badge>
                     </div>
                   </motion.div>
@@ -265,61 +335,42 @@ const UserProfile = () => {
         )}
 
         {isStudent && grades.length > 0 && (
-          <Card className="p-6 border border-gray-200 bg-white/80">
+          <Card className="p-6 border border-slate-200 bg-white rounded-xl">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
-                <Award className="h-5 w-5 text-indigo-600" />
-                Academic Grades
-              </h2>
-              <Badge className="bg-green-100 text-green-700 border-green-200">
-                {grades.length} graded courses
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">Academic grades</h2>
+                <p className="text-sm text-slate-500">Grades submitted by instructors.</p>
+              </div>
+              <Badge variant="outline" className="bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-700">
+                {grades.length} graded {grades.length === 1 ? 'course' : 'courses'}
               </Badge>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-gray-200">
-                    <th className="text-left py-3 px-4 text-gray-600 font-medium">Course</th>
-                    <th className="text-center py-3 px-4 text-gray-600 font-medium">Grade</th>
-                    <th className="text-center py-3 px-4 text-gray-600 font-medium">Percentage</th>
-                    <th className="text-left py-3 px-4 text-gray-600 font-medium">Instructor</th>
+                  <tr className="border-b border-slate-200">
+                    <th className="text-left py-3 px-4 text-slate-600 font-medium">Course</th>
+                    <th className="text-center py-3 px-4 text-slate-600 font-medium">Grade</th>
+                    <th className="text-center py-3 px-4 text-slate-600 font-medium">Percentage</th>
+                    <th className="text-left py-3 px-4 text-slate-600 font-medium">Instructor</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {grades.map((grade) => {
-                    const letterGradeColor =
-                      grade.letterGrade?.startsWith('A') ? 'bg-green-100 text-green-700' :
-                      grade.letterGrade?.startsWith('B') ? 'bg-blue-100 text-blue-700' :
-                      grade.letterGrade?.startsWith('C') ? 'bg-yellow-100 text-yellow-700' :
-                      'bg-red-100 text-red-700';
-                    
-                    return (
-                      <motion.tr
-                        key={grade._id}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        className="border-b border-gray-100 hover:bg-gray-50 transition-colors"
-                      >
-                        <td className="py-4 px-4">
-                          <div>
-                            <p className="text-gray-800 font-medium">{grade.course?.subject?.name}</p>
-                            <p className="text-xs text-gray-500">{grade.course?.subject?.code}</p>
-                          </div>
-                        </td>
-                        <td className="py-4 px-4 text-center">
-                          <Badge className={letterGradeColor}>
-                            {grade.letterGrade}
-                          </Badge>
-                        </td>
-                        <td className="py-4 px-4 text-center">
-                          <span className="font-semibold text-gray-800">{grade.totalPercentage}%</span>
-                        </td>
-                        <td className="py-4 px-4 text-gray-600">
-                          {grade.course?.teacher?.username || 'N/A'}
-                        </td>
-                      </motion.tr>
-                    );
-                  })}
+                  {grades.map((grade) => (
+                    <tr key={grade._id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                      <td className="py-4 px-4">
+                        <p className="text-slate-900 font-medium">{grade.course?.subject?.name}</p>
+                        <p className="text-xs text-slate-500">{grade.course?.subject?.code}</p>
+                      </td>
+                      <td className="py-4 px-4 text-center">
+                        <Badge variant="outline" className="bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-700">
+                          {grade.letterGrade}
+                        </Badge>
+                      </td>
+                      <td className="py-4 px-4 text-center font-semibold text-slate-800">{grade.totalPercentage}%</td>
+                      <td className="py-4 px-4 text-slate-600">{grade.course?.teacher?.username || 'N/A'}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -327,23 +378,16 @@ const UserProfile = () => {
         )}
 
         {isStudent && grades.length === 0 && enrollments.length > 0 && (
-          <Card className="p-6 border border-amber-200 bg-amber-50">
+          <Card className="p-5 border border-slate-200 bg-slate-50 rounded-xl">
             <div className="flex items-center gap-3">
-              <Award className="h-5 w-5 text-amber-600" />
-              <p className="text-amber-800">No grades available yet. Grades will appear here once instructors submit them.</p>
+              <Award className="h-5 w-5 text-slate-500" />
+              <p className="text-sm text-slate-700">No grades available yet. Grades will appear here once instructors submit them.</p>
             </div>
           </Card>
         )}
-
-        <div className="flex justify-end">
-          <Button variant="outline" onClick={() => navigate(-1)}>
-            Go Back
-          </Button>
-        </div>
       </div>
     </Layout>
   );
 };
 
 export default UserProfile;
-
