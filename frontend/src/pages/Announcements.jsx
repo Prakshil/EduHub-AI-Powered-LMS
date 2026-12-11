@@ -10,15 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import {
-  Megaphone,
-  Search,
-  ArrowLeft,
-  Pin,
-  Calendar,
-  Eye,
-  Plus,
-} from 'lucide-react';
+import { Megaphone, Search, Pin, Calendar, Eye, Plus, Trash2 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import {
   Select,
@@ -41,24 +33,18 @@ const Announcements = () => {
 
   const canCreate = user?.role === 'teacher' || user?.role === 'admin';
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  useEffect(() => {
-    fetchAnnouncements();
-  }, [selectedCategory, showPinnedOnly, pagination.page]);
+  useEffect(() => { fetchCategories(); }, []);
+  useEffect(() => { fetchAnnouncements(); }, [selectedCategory, showPinnedOnly, pagination.page]);
 
   const fetchCategories = async () => {
     try {
       const res = await announcementAPI.getCategories();
-      if (res.success) setCategories(res.data);
+      if (res.success) setCategories(res.data || []);
     } catch (error) {
       console.error('Error fetching categories:', error);
     }
   };
 
-  // Track last announcement id to show toast only for new ones
   const lastAnnouncementId = useRef(null);
   const fetchAnnouncements = async () => {
     try {
@@ -66,16 +52,16 @@ const Announcements = () => {
       const params = { page: pagination.page, limit: pagination.limit };
       if (selectedCategory !== 'all') params.category = selectedCategory;
       if (showPinnedOnly) params.isPinned = 'true';
-      
+
       const res = await announcementAPI.getAll(params);
       if (res.success) {
-        setAnnouncements(res.data.announcements);
-        setPagination(prev => ({ ...prev, ...res.data.pagination }));
-        // Show toast if a new announcement is received
-        if (res.data.announcements && res.data.announcements.length > 0) {
-          const latestId = res.data.announcements[0]._id;
+        const list = res.data?.announcements || [];
+        setAnnouncements(list);
+        setPagination(prev => ({ ...prev, ...(res.data?.pagination || {}) }));
+        if (list.length > 0) {
+          const latestId = list[0]._id;
           if (lastAnnouncementId.current && lastAnnouncementId.current !== latestId) {
-            toast.success('New announcement received!');
+            toast.success('New announcement received');
           }
           lastAnnouncementId.current = latestId;
         }
@@ -87,115 +73,114 @@ const Announcements = () => {
     }
   };
 
-  const filteredAnnouncements = announcements.filter(ann => {
+  const filteredAnnouncements = announcements.filter((ann) => {
     if (!searchTerm) return true;
-    return ann.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-           ann.content.toLowerCase().includes(searchTerm.toLowerCase());
+    const q = searchTerm.toLowerCase();
+    return ann.title?.toLowerCase().includes(q) || ann.content?.toLowerCase().includes(q);
   });
 
   const getInitials = (name) => name?.split(' ').map(n => n[0]).join('').toUpperCase() || '?';
 
   const formatDate = (date) => {
     const d = new Date(date);
+    if (Number.isNaN(d.getTime())) return '';
     const now = new Date();
     const diffHours = (now - d) / (1000 * 60 * 60);
     const diffDays = diffHours / 24;
-    
     if (diffHours < 1) return 'Just now';
     if (diffHours < 24) return `${Math.floor(diffHours)} hours ago`;
     if (diffDays < 7) return `${Math.floor(diffDays)} days ago`;
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  const getCategoryStyle = (category) => {
-    const styles = {
-      Exam: 'bg-red-50 text-red-700 border-red-200',
-      Holiday: 'bg-green-50 text-green-700 border-green-200',
-      Event: 'bg-blue-50 text-blue-700 border-blue-200',
-      Academic: 'bg-purple-50 text-purple-700 border-purple-200',
-      Emergency: 'bg-red-100 text-red-800 border-red-300',
-    };
-    return styles[category] || 'bg-gray-50 text-gray-700 border-gray-200';
+  const getCategoryStyle = () => 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-100 hover:text-slate-700';
+  const getPriorityStyle = (priority) => {
+    if (priority === 'urgent') return 'bg-red-50 text-red-700 border-red-200 hover:bg-red-50 hover:text-red-700';
+    if (priority === 'high') return 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-50 hover:text-amber-800';
+    return 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-700';
   };
 
   return (
     <Layout>
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="mb-6">
-          <BackButton to="/dashboard" />
-        </div>
-        {/* Page Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
-              <Megaphone className="h-8 w-8 text-indigo-600" />
-              Announcements
-            </h1>
-            <p className="text-gray-500 mt-1">Stay updated with the latest news</p>
+      <div className="min-h-screen bg-slate-50">
+        <div className="max-w-6xl mx-auto px-4 py-8">
+          <div className="mb-6">
+            <BackButton to="/dashboard" />
           </div>
-          {canCreate && (
-            <Link to="/announcements/create">
-              <Button className="bg-slate-900 text-white hover:bg-slate-800">
-                <Plus className="h-4 w-4 mr-2" />
-                New Announcement
-              </Button>
-            </Link>
-          )}
-        </div>
-          {/* Filters */}
-          <div className="flex flex-col md:flex-row gap-4 mb-6">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Search announcements..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 border-gray-300"
-              />
+
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
+            <div>
+              <p className="text-sm font-medium text-slate-500 mb-1">Updates</p>
+              <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Announcements</h1>
+              <p className="text-sm text-slate-600 mt-2">Stay updated with important news and course information.</p>
             </div>
-            
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-              <SelectTrigger className="w-48 border-gray-300">
-                <SelectValue placeholder="All Categories" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                {categories.map(cat => (
-                  <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Button
-              onClick={() => setShowPinnedOnly(!showPinnedOnly)}
-              variant={showPinnedOnly ? 'default' : 'outline'}
-              className={showPinnedOnly ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'border-gray-300'}
-            >
-              <Pin className="h-4 w-4 mr-2" />
-              Pinned Only
-            </Button>
+            {canCreate && (
+              <Link to="/announcements/create">
+                <Button className="bg-slate-900 text-white hover:bg-slate-800 self-start">
+                  <Plus className="h-4 w-4 mr-2" />
+                  New announcement
+                </Button>
+              </Link>
+            )}
           </div>
 
-          {/* Announcements List */}
+          <Card className="border border-slate-200 bg-white rounded-xl p-4 mb-6">
+            <div className="flex flex-col md:flex-row gap-3 md:items-center">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input
+                  placeholder="Search announcements..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10 border-slate-300 bg-white text-slate-900"
+                />
+              </div>
+
+              <Select value={selectedCategory} onValueChange={(v) => { setSelectedCategory(v); setPagination(p => ({ ...p, page: 1 })); }}>
+                <SelectTrigger className="w-full md:w-52 border-slate-300 bg-white">
+                  <SelectValue placeholder="All categories" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All categories</SelectItem>
+                  {categories.map(cat => (
+                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Button
+                onClick={() => { setShowPinnedOnly(!showPinnedOnly); setPagination(p => ({ ...p, page: 1 })); }}
+                variant="outline"
+                className={showPinnedOnly ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800 hover:text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}
+              >
+                <Pin className="h-4 w-4 mr-2" />
+                Pinned only
+              </Button>
+            </div>
+          </Card>
+
           {loading ? (
             <div className="flex items-center justify-center py-20">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-gray-800"></div>
+              <div className="h-10 w-10 rounded-full border-2 border-slate-200 border-t-slate-800 animate-spin" />
             </div>
           ) : filteredAnnouncements.length === 0 ? (
-            <Card className="bg-white border border-gray-200 p-12 text-center">
-              <Megaphone className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-xl font-medium text-gray-800 mb-2">No announcements</h3>
-              <p className="text-gray-500">No announcements available at the moment</p>
+            <Card className="bg-white border border-slate-200 rounded-xl p-12 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100">
+                <Megaphone className="h-6 w-6 text-slate-500" />
+              </div>
+              <h3 className="text-lg font-semibold text-slate-900 mb-1">No announcements found</h3>
+              <p className="text-sm text-slate-500">
+                {searchTerm || selectedCategory !== 'all' || showPinnedOnly ? 'Try adjusting your filters.' : 'There are no announcements at the moment.'}
+              </p>
             </Card>
           ) : (
             <div className="space-y-4">
               {filteredAnnouncements.map((announcement, index) => {
-                // Allow any authenticated user to delete announcements (backend now permits this)
                 const canDelete = Boolean(user);
-
                 const handleDelete = async (e) => {
                   e.preventDefault();
-                  if (!window.confirm('Are you sure you want to delete this announcement?')) return;
+                  e.stopPropagation();
+                  if (!window.confirm('Delete this announcement?')) return;
                   try {
                     await announcementAPI.delete(announcement._id);
                     toast.success('Announcement deleted');
@@ -208,107 +193,105 @@ const Announcements = () => {
                 return (
                   <motion.div
                     key={announcement._id}
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05 }}
+                    transition={{ delay: index * 0.03 }}
                   >
-                    <div className="relative flex">
-                      <div className="flex-1">
-                        <Link to={`/announcements/${announcement._id}`}> 
-                          <Card className={`bg-white border border-gray-200 p-6 hover:shadow-md transition-all cursor-pointer ${
-                            !announcement.isRead ? 'border-l-4 border-l-gray-800' : ''
-                          }`}>
-                            <div className="flex items-start gap-4">
-                              <div className="p-3 bg-gray-100 rounded-lg">
-                                <Megaphone className="h-6 w-6 text-gray-600" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  {announcement.isPinned && (
-                                    <Pin className="h-4 w-4 text-amber-500 fill-amber-500" />
-                                  )}
-                                  {!announcement.isRead && (
-                                    <span className="w-2 h-2 rounded-full bg-gray-800"></span>
-                                  )}
-                                  <h3 className="text-lg font-bold text-gray-800">{announcement.title}</h3>
-                                </div>
-                                <p className="text-gray-500 mt-2 line-clamp-2">{announcement.content}</p>
-                                <div className="flex items-center gap-4 mt-4 flex-wrap">
-                                  <Badge variant="outline" className={getCategoryStyle(announcement.category)}>
-                                    {announcement.category}
-                                  </Badge>
-                                  {announcement.priority !== 'normal' && (
-                                    <Badge variant="outline" className={
-                                      announcement.priority === 'urgent' ? 'bg-red-50 text-red-700' :
-                                      announcement.priority === 'high' ? 'bg-orange-50 text-orange-700' : ''
-                                    }>
-                                      {announcement.priority}
-                                    </Badge>
-                                  )}
-                                  <div className="flex items-center gap-2 text-gray-400 text-sm">
-                                    <Avatar className="h-5 w-5">
-                                      <AvatarImage src={announcement.author?.profileimage} />
-                                      <AvatarFallback className="bg-gray-100 text-gray-600 text-xs">
-                                        {getInitials(announcement.author?.username)}
-                                      </AvatarFallback>
-                                    </Avatar>
-                                    <span>{announcement.author?.username}</span>
-                                  </div>
-                                  <span className="text-gray-400 text-sm flex items-center gap-1">
-                                    <Calendar className="h-4 w-4" />
-                                    {formatDate(announcement.createdAt)}
-                                  </span>
-                                  <span className="text-gray-400 text-sm flex items-center gap-1">
-                                    <Eye className="h-4 w-4" />
-                                    {announcement.readCount} views
-                                  </span>
-                                </div>
-                              </div>
+                    <Card className={`bg-white border border-slate-200 rounded-xl hover:border-slate-300 transition-colors ${!announcement.isRead ? 'border-l-4 border-l-slate-800' : ''}`}>
+                      <div className="p-5 sm:p-6">
+                        <div className="flex items-start gap-4">
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/announcements/${announcement._id}`)}
+                            className="flex-1 min-w-0 text-left"
+                          >
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {announcement.isPinned && (
+                                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600">
+                                  <Pin className="h-3.5 w-3.5" /> Pinned
+                                </span>
+                              )}
+                              {!announcement.isRead && <span className="h-2 w-2 rounded-full bg-slate-800" aria-label="Unread" />}
                             </div>
-                          </Card>
-                        </Link>
+                            <h3 className="text-lg font-semibold text-slate-900 mt-1">{announcement.title}</h3>
+                            <p className="text-sm text-slate-600 mt-2 line-clamp-2 leading-relaxed">{announcement.content}</p>
+
+                            <div className="flex items-center gap-3 mt-4 flex-wrap">
+                              <Badge variant="outline" className={getCategoryStyle(announcement.category)}>
+                                {announcement.category}
+                              </Badge>
+                              {announcement.priority && announcement.priority !== 'normal' && (
+                                <Badge variant="outline" className={getPriorityStyle(announcement.priority)}>
+                                  {announcement.priority}
+                                </Badge>
+                              )}
+                              <div className="flex items-center gap-2 text-slate-500 text-sm">
+                                <Avatar className="h-5 w-5">
+                                  <AvatarImage src={announcement.author?.profileimage} />
+                                  <AvatarFallback className="bg-slate-100 text-slate-600 text-[10px]">
+                                    {getInitials(announcement.author?.username)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <span>{announcement.author?.username || 'Unknown'}</span>
+                              </div>
+                              <span className="text-slate-400 text-sm flex items-center gap-1">
+                                <Calendar className="h-4 w-4" />
+                                {formatDate(announcement.createdAt)}
+                              </span>
+                              <span className="text-slate-400 text-sm flex items-center gap-1">
+                                <Eye className="h-4 w-4" />
+                                {announcement.readCount ?? 0} views
+                              </span>
+                            </div>
+                          </button>
+
+                          {canDelete && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={handleDelete}
+                              className="text-slate-400 hover:text-red-600 hover:bg-red-50 shrink-0"
+                              title="Delete announcement"
+                              aria-label="Delete announcement"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                      {canDelete && (
-                        <button
-                          onClick={handleDelete}
-                          className="ml-2 mt-2 h-10 w-10 flex items-center justify-center bg-red-100 hover:bg-red-200 text-red-700 rounded-full"
-                          title="Delete announcement"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5-4h4a2 2 0 012 2v2H7V5a2 2 0 012-2zm-2 6h8" /></svg>
-                        </button>
-                      )}
-                    </div>
+                    </Card>
                   </motion.div>
                 );
               })}
             </div>
           )}
 
-          {/* Pagination */}
           {pagination.pages > 1 && (
-            <div className="flex justify-center gap-2 mt-8">
+            <div className="flex items-center justify-center gap-3 mt-8">
               <Button
                 onClick={() => setPagination(prev => ({ ...prev, page: Math.max(1, prev.page - 1) }))}
                 disabled={pagination.page === 1}
                 variant="outline"
-                className="border-gray-300"
+                className="border-slate-300 text-slate-700 hover:bg-slate-50"
               >
                 Previous
               </Button>
-              <span className="text-gray-600 px-4 py-2">
+              <span className="text-sm text-slate-600 px-2">
                 Page {pagination.page} of {pagination.pages}
               </span>
               <Button
                 onClick={() => setPagination(prev => ({ ...prev, page: Math.min(pagination.pages, prev.page + 1) }))}
                 disabled={pagination.page === pagination.pages}
                 variant="outline"
-                className="border-gray-300"
+                className="border-slate-300 text-slate-700 hover:bg-slate-50"
               >
                 Next
               </Button>
             </div>
           )}
         </div>
+      </div>
     </Layout>
   );
 };
